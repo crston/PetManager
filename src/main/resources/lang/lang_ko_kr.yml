@@ -1,0 +1,51 @@
+# =============================================================
+#           PetManager Language Configuration (Korean)
+# =============================================================
+
+# Global Prefix
+prefix: "&8[&aPet&8] &f"
+
+# --- Command & General Errors ---
+command-no-permission: "&c권한이 없습니다."
+command-only-player: "&c플레이어만 사용할 수 있습니다."
+command-invalid-pet-id: "&c존재하지 않는 펫 ID입니다."
+command-no-target: "&c유효한 대상을 바라보고 있지 않습니다."
+command-invalid-arg: "&c잘못된 명령어 인자입니다."
+
+# --- Pet Status & Lifecycle ---
+# {0}: 펫 이름
+pet-spawned: "&a{0}이(가) 소환되었습니다!"
+pet-despawned: "&e{0}이(가) 집으로 돌아갔습니다."
+pet-already-spawned: "&c이미 소환된 펫이 있습니다."
+pet-no-active: "&c소환된 펫이 없습니다."
+
+# --- Movement & World Change ---
+# 펫이 월드 이동 로직을 통해 이동했을 때 사용됨
+pet-teleported-world: "&e월드 이동으로 인해 {0}이(가) 따라왔습니다."
+pet-returned-home: "&e월드 이동으로 인해 펫이 집으로 돌아갔습니다."
+
+# --- Growth & Stats ---
+# {0}: 경험치 양
+exp-gain: "&a경험치 &f+{0}&a을(를) 획득했습니다."
+# {0}: 펫 이름, {1}: 레벨
+level-up: "&b✨ LEVEL UP! &f{0} Lv.{1}"
+
+# --- Revival System ---
+# {0}: 펫 이름, {1}: 남은 시간(초)
+pet-died: "&c☠ {0}이(가) 사망했습니다! &7(부활 대기: {1}초)"
+pet-revived: "&a{0}의 부활 대기 시간이 끝났습니다!"
+pet-cannot-spawn-dead: "&c{0}은(는) 아직 부활하지 못했습니다. (남은 시간: {1})"
+pet-auto-respawned: "&a{0}이(가) 부활하여 자동으로 소환되었습니다!"
+
+# --- Expedition System ---
+# {0}: 펫 이름, {1}: 시간(분)
+expedition-start: "&a[탐험] &f{0}이(가) 미지의 땅으로 떠났습니다! ({1}분 소요)"
+expedition-finish: "&a[탐험] &f{0}이(가) 전리품을 가지고 복귀했습니다!"
+expedition-fail-spawned: "&c소환된 펫은 탐험을 보낼 수 없습니다."
+expedition-time-left: "&e아직 복귀 시간이 남았습니다. ({0}분 {1}초 남음)"
+expedition-cancel: "&c[탐험] &f{0}의 탐험이 취소되었습니다. (보상 없음)"
+
+# --- AI & Commands ---
+# {0}: 새로운 모드 이름
+ai-mode-changed: "&a[AI] &fAI 모드가 {0}으로 변경되었습니다."
+command-skill-cooldown: "&c스킬 '{0}'은(는) 아직 재사용 대기 시간({1}초)입니다."

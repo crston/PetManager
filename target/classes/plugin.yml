@@ -1,0 +1,20 @@
+name: PetManager
+version: 1.0
+main: com.gmail.bobason01.petmanager.PetManager
+api-version: 1.18
+author: crston
+depend: [ ModelEngine, MythicMobs ]
+softdepend: [ MMOItems ]
+commands:
+  pet:
+    description: Opens the pet management menu.
+    usage: /pet
+    aliases: [ p, petmenu ]
+  petadmin:
+    description: Administrator commands.
+    usage: /petadmin <subcommand>
+permissions:
+  petmanager.use:
+    default: true
+  petmanager.admin:
+    default: op

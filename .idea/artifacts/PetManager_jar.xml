@@ -1,0 +1,8 @@
+<component name="ArtifactManager">
+  <artifact type="jar" name="PetManager:jar">
+    <output-path>$PROJECT_DIR$/out/artifacts/PetManager_jar</output-path>
+    <root id="archive" name="PetManager.jar">
+      <element id="module-output" name="PetManager" />
+    </root>
+  </artifact>
+</component>
