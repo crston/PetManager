@@ -46,27 +46,27 @@ public class MythicMobPet implements PetEntity {
                     Entity entity = activeMob.getEntity().getBukkitEntity();
                     this.entityUuid = entity.getUniqueId();
 
-                    // 1. 기본 설정
                     entity.setSilent(true);
-
-                    // 2. 주인 설정 & AI 활성화
+                    if (entity instanceof Mob) {
+                        ((Mob) entity).setAware(true);
+                    }
                     if (entity instanceof Tameable) {
                         ((Tameable) entity).setOwner(owner);
                         ((Tameable) entity).setTamed(true);
-                    }
-                    if (entity instanceof Mob) {
-                        ((Mob) entity).setAware(true);
                     }
                     if (entity instanceof Sittable) {
                         ((Sittable) entity).setSitting(false);
                     }
 
-                    // 3. ModelEngine 모델 강제 적용 (즉시 + 1초 후)
+                    // ModelEngine 모델 적용 (즉시 + 1초 지연)
                     if (megModelId != null && !megModelId.isEmpty()) {
                         forceApplyModel(entity, megModelId);
 
+                        // 월드 이동/청크 로드 시 모델 증발 방지 (1초 후 재적용)
                         Bukkit.getScheduler().runTaskLater(PetManager.getInstance(), () -> {
-                            if (entity.isValid()) forceApplyModel(entity, megModelId);
+                            if (entity.isValid() && !entity.isDead()) {
+                                forceApplyModel(entity, megModelId);
+                            }
                         }, 20L);
                     }
                 }
@@ -77,7 +77,6 @@ public class MythicMobPet implements PetEntity {
     private void forceApplyModel(Entity entity, String modelId) {
         try {
             if (!Bukkit.getPluginManager().isPluginEnabled("ModelEngine")) return;
-
             ModeledEntity modeledEntity = ModelEngineAPI.getOrCreateModeledEntity(entity);
             if (modeledEntity != null) {
                 if (!modeledEntity.getModels().containsKey(modelId)) {
@@ -102,20 +101,17 @@ public class MythicMobPet implements PetEntity {
                 entityUuid = null;
             }
         };
-
         if (Bukkit.isPrimaryThread()) removeTask.run();
         else Bukkit.getScheduler().runTask(PetManager.getInstance(), removeTask);
     }
 
     @Override
     public void signal(String signal) {
-        // [구현] MythicMobs 시그널 전송
         if (activeMob != null) {
             activeMob.signalMob(null, signal);
         }
     }
 
-    // --- 나머지 메소드 (Getter/Setter/Teleport/ApplyStats) ---
     @Override public boolean isSpawned() { return activeMob != null && !activeMob.isDead(); }
     @Override public UUID getUniqueId() { return entityUuid; }
     @Override public Location getLocation() {
@@ -123,7 +119,20 @@ public class MythicMobPet implements PetEntity {
         return null;
     }
     @Override public void teleport(Location l) { if(activeMob!=null) Bukkit.getScheduler().runTask(PetManager.getInstance(), ()-> activeMob.getEntity().getBukkitEntity().teleport(l)); }
-    @Override public void setTarget(LivingEntity t) { if(activeMob!=null) Bukkit.getScheduler().runTask(PetManager.getInstance(), ()-> { if(t!=null) { activeMob.setTarget(BukkitAdapter.adapt(t)); activeMob.signalMob(null,"ATTACK"); } else activeMob.resetTarget(); }); }
+
+    @Override
+    public void setTarget(LivingEntity t) {
+        if(activeMob!=null) Bukkit.getScheduler().runTask(PetManager.getInstance(), ()-> {
+            if(t!=null) {
+                activeMob.setTarget(BukkitAdapter.adapt(t));
+                // MythicMobs AI 우선순위를 강제하기 위해 ATTACK 시그널 전송
+                activeMob.signalMob(null, "ATTACK");
+            } else {
+                activeMob.resetTarget();
+            }
+        });
+    }
+
     @Override public void applyStats(double h, double d, double s) {
         if(activeMob!=null) Bukkit.getScheduler().runTask(PetManager.getInstance(), ()-> {
             Entity e = activeMob.getEntity().getBukkitEntity();

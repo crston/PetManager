@@ -30,24 +30,25 @@ public class PetListener implements Listener {
         plugin.getPetController().despawnPet(event.getPlayer());
     }
 
-    // 월드 이동 감지 (TeleportEvent) - 이동 직전에 펫을 삭제
+    // [핵심 수정] 텔레포트 시점에는 아직 월드 로딩이 덜 되었을 수 있으므로
+    // 이 이벤트에서는 데이터 보호만 하고 실제 이동은 onWorldChange나 Controller의 태스크가 담당하게 합니다.
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onTeleport(PlayerTeleportEvent event) {
-        if (!event.getFrom().getWorld().equals(event.getTo().getWorld())) {
-            PetData data = plugin.getPetController().getActivePetData(event.getPlayer());
-
-            if (data != null && data.isSpawned()) {
-                plugin.getPetController().switchWorld(event.getPlayer(), data);
+        // 월드가 다르면 아무것도 하지 않음 (onWorldChange에서 처리)
+        // 월드가 같고 거리가 멀 때만 펫을 순간이동 시킴
+        if (event.getFrom().getWorld().equals(event.getTo().getWorld())) {
+            if (event.getFrom().distanceSquared(event.getTo()) > 400) { // 20칸 이상 이동 시
+                plugin.getPetController().teleportPetToOwner(event.getPlayer());
             }
         }
     }
 
-    // 월드 변경 완료 시 감지 (Teleport가 놓쳤을 경우)
+    // [핵심 수정] 월드 변경이 "완료"된 시점에 호출됨 -> 여기서 펫을 데려옵니다.
     @EventHandler
     public void onWorldChange(PlayerChangedWorldEvent event) {
         PetData data = plugin.getPetController().getActivePetData(event.getPlayer());
 
-        // 펫 데이터가 있고 소환 상태인데 월드가 바뀌었다면, switchWorld를 호출 (재소환 예약)
+        // 펫 데이터가 있고 소환 상태여야 함
         if (data != null && data.isSpawned()) {
             plugin.getPetController().switchWorld(event.getPlayer(), data);
         }

@@ -1,0 +1,98 @@
+prefix: "&8[&aPet&2Manager&8] &7"
+
+# Commands
+command-no-permission: "&cYou don't have permission to use this command."
+command-player-only: "&cThis command can only be used by players."
+command-reload: "&aConfiguration and locales reloaded successfully."
+command-usage-admin: "&7Usage: /petadmin <create|giveexp|setlevel|reload>"
+command-usage-pet: "&7Usage: /pet [use|skill|cast] <skillName>"
+command-usage-create: "&7Usage: /petadmin create <player> <petID> <name>"
+command-unknown: "&cUnknown command."
+command-player-not-found: "&cPlayer not found."
+command-invalid-pet-id: "&cInvalid Pet ID."
+command-pet-created: "&7Gave &f{1}&7 pet to &f{0}&7."
+command-no-active-pet: "&cNo active pet summoned."
+command-exp-given: "&7Given &b{0}&7 EXP."
+command-pet-not-spawned: "&cPet must be summoned."
+command-skill-mode-error: "&cThis skill requires &f{0} &cmode."
+command-skill-cast: "&aCommanded pet: &f{0}"
+command-skill-console: "&7Console command executed."
+command-skill-player: "&7Player command executed."
+
+# Spawning & Status
+pet-spawned: "&f{0} &ahas been summoned!"
+pet-despawned: "&f{0} &7has been returned."
+pet-died: "&cYour pet &f{0} &chas died! Revival in {1}s."
+pet-revived: "&f{0} &ahas been revived."
+pet-auto-respawned: "&f{0} &ahas been automatically resummoned."
+pet-cannot-spawn-dead: "&c{0} is currently dead. Remaining: {1}s"
+
+# Growth & Stats
+exp-gain: "&7Pet gained &b{0} EXP&7."
+level-up: "&d&lLEVEL UP! &f{0} &7is now level &e{1}&7!"
+stat-upgraded: "&aUpgraded {0}!"
+stat-no-points: "&cNot enough stat points."
+
+# GUI Titles
+gui-title-main: "&fMy Pets"
+gui-title-menu: "&fPet Menu: {0}"
+gui-title-stat: "&fPet Stats: {0}"
+menu-equip-name: "&fPet Equipment"
+menu-storage-name: "&fPet Storage"
+
+# GUI Lore
+gui-lore-level: "&7Level: &e{0} &8(&f{1} EXP&8)"
+gui-lore-points: "&7Available Points: &b{0}"
+gui-lore-status: "&7Status: {0}"
+gui-lore-ai: "&7AI Mode: &f{0}"
+gui-lore-click-spawn: "&eLeft-Click to Summon"
+gui-lore-click-despawn: "&eLeft-Click to Despawn"
+gui-lore-click-expedition: "&6Right-Click to Send Expedition"
+gui-lore-guide-stat: "&8[Shift + Left] Open Stats"
+gui-lore-guide-menu: "&8[Shift + Right] Open Menu"
+gui-lore-expedition-ing: "&6On Expedition... ({0}m left)"
+gui-lore-expedition-done: "&aFinished! Click to claim rewards"
+gui-lore-expedition-cancel: "&cClick to cancel expedition"
+gui-lore-dead-timer: "&cReviving in: {0}s"
+
+# Stat GUI Items
+stat-points-name: "&eStat Points: {0}"
+stat-points-lore: ["&7Enhance your pet's abilities."]
+stat-health-name: "&cIncrease Health"
+stat-health-lore: ["&7Current Bonus: &f+{0}", "&7Per Point: &f+{1}", "", "&eClick to upgrade"]
+stat-damage-name: "&6Increase Damage"
+stat-damage-lore: ["&7Current Bonus: &f+{0}", "&7Per Point: &f+{1}", "", "&eClick to upgrade"]
+stat-speed-name: "&bIncrease Speed"
+stat-speed-lore: ["&7Current Bonus: &f+{0}", "&7Per Point: &f+{1}", "", "&eClick to upgrade"]
+
+# Menu Items
+menu-ai-name: "&eChange AI Mode"
+menu-ai-lore: ["&7Current: {0}", "", "&eClick to toggle"]
+menu-equip-lore: ["&7Check your pet's equipment."]
+menu-storage-lore: ["&7Check your pet's storage."]
+menu-despawn-name: "&cDespawn"
+menu-despawn-lore: ["&7Return your pet."]
+menu-wait-error: "&cCannot open menu while on expedition or dead."
+
+# Status & AI
+gui-equip-blocked: "&cSlot Blocked"
+gui-status-expedition: "&6Expedition"
+gui-status-dead: "&cDead"
+gui-status-spawned: "&aSummoned"
+gui-status-standby: "&7Standby"
+
+ai-mode-passive: "&fPassive"
+ai-mode-defensive: "&eDefensive"
+ai-mode-aggressive: "&cAggressive"
+ai-mode-changed: "&7AI Mode changed to: {0}"
+
+# Expedition
+expedition-already: "&cPet is already on an expedition."
+expedition-fail-spawned: "&cSummoned pets cannot go on expeditions."
+expedition-not-finished: "&cExpedition has not finished yet."
+expedition-start: "&f{0} &7started an expedition! ({1}m)"
+expedition-finish: "&f{0} &ahas returned!"
+expedition-cancel: "&cExpedition for {0} cancelled."
+
+# Equipment Check
+equip-invalid-type: "&cYou cannot equip this item type in this slot."

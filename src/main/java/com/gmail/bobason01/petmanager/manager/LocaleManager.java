@@ -6,18 +6,21 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 
 import java.io.File;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 public class LocaleManager {
 
     private final PetManager plugin;
-    private final Map<String, Map<String, String>> messages = new HashMap<>();
+    private final Map<String, YamlConfiguration> loadedLocales = new HashMap<>();
     private final String defaultLocale;
 
     public LocaleManager(PetManager plugin) {
         this.plugin = plugin;
-        this.defaultLocale = plugin.getConfig().getString("system.default-locale", "ko_kr").toLowerCase();
+        this.defaultLocale = plugin.getConfig().getString("system.default-locale", "en_us").toLowerCase();
         setupLanguageFolder();
         loadLocales();
     }
@@ -31,9 +34,8 @@ public class LocaleManager {
         }
     }
 
-    // public으로 변경하여 외부에서 호출 가능하게 함
     public void loadLocales() {
-        messages.clear();
+        loadedLocales.clear();
         File langFolder = new File(plugin.getDataFolder(), "lang");
         File[] files = langFolder.listFiles();
         if (files == null) return;
@@ -42,33 +44,48 @@ public class LocaleManager {
             if (file.getName().startsWith("lang_") && file.getName().endsWith(".yml")) {
                 String langCode = file.getName().replace("lang_", "").replace(".yml", "").toLowerCase();
                 YamlConfiguration config = YamlConfiguration.loadConfiguration(file);
-                Map<String, String> langMap = new HashMap<>();
-                for (String key : config.getKeys(true)) {
-                    if (config.isString(key)) {
-                        langMap.put(key, ChatColor.translateAlternateColorCodes('&', config.getString(key)));
-                    }
-                }
-                messages.put(langCode, langMap);
+                loadedLocales.put(langCode, config);
             }
         }
-        plugin.getLogger().info("Loaded " + messages.size() + " locales.");
+        plugin.getLogger().info("Loaded " + loadedLocales.size() + " locales.");
     }
 
     public String getMessage(String locale, String key) {
-        Map<String, String> langMap = messages.get(locale.toLowerCase());
-        if (langMap == null) langMap = messages.get(defaultLocale);
+        YamlConfiguration config = loadedLocales.get(locale.toLowerCase());
+        if (config == null) config = loadedLocales.get(defaultLocale);
 
-        String prefix = (langMap != null) ? langMap.getOrDefault("prefix", "") : "";
-        return prefix + ((langMap != null) ? langMap.getOrDefault(key, key) : key);
+        String prefix = (config != null) ? config.getString("prefix", "") : "";
+        String msg = (config != null) ? config.getString(key, key) : key;
+
+        return ChatColor.translateAlternateColorCodes('&', prefix + msg);
     }
 
-    // 가변 인자 처리 확인
+    public List<String> getMessageList(String locale, String key) {
+        YamlConfiguration config = loadedLocales.get(locale.toLowerCase());
+        if (config == null) config = loadedLocales.get(defaultLocale);
+
+        if (config != null && config.isList(key)) {
+            return config.getStringList(key).stream()
+                    .map(s -> ChatColor.translateAlternateColorCodes('&', s))
+                    .collect(Collectors.toList());
+        }
+        return new ArrayList<>();
+    }
+
     public void sendMessage(Player player, String key, Object... args) {
-        String locale = player.getLocale();
+        sendMessage(player, player.getLocale(), key, args);
+    }
+
+    public void sendMessage(org.bukkit.command.CommandSender sender, String key, Object... args) {
+        String locale = (sender instanceof Player) ? ((Player) sender).getLocale() : defaultLocale;
+        sendMessage(sender, locale, key, args);
+    }
+
+    private void sendMessage(org.bukkit.command.CommandSender sender, String locale, String key, Object... args) {
         String msg = getMessage(locale, key);
         for (int i = 0; i < args.length; i++) {
             msg = msg.replace("{" + i + "}", String.valueOf(args[i]));
         }
-        player.sendMessage(msg);
+        sender.sendMessage(msg);
     }
 }

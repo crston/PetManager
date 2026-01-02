@@ -1,20 +1,20 @@
 package com.gmail.bobason01.petmanager.model;
 
 public enum PetAiMode {
-    PASSIVE("§a수동 모드", "§7전투에 참여하지 않고 명령어만 받습니다."),
-    DEFENSIVE("§b방어 모드", "§7주인이나 자신이 공격받을 때만 반격합니다."),
-    AGGRESSIVE("§c공격 모드", "§7주변의 적을 선제 공격합니다.");
+    PASSIVE("ai-mode-passive", "ai-desc-passive"),
+    DEFENSIVE("ai-mode-defensive", "ai-desc-defensive"),
+    AGGRESSIVE("ai-mode-aggressive", "ai-desc-aggressive");
 
-    private final String displayName;
-    private final String description;
+    private final String nameKey;
+    private final String descKey;
 
-    PetAiMode(String displayName, String description) {
-        this.displayName = displayName;
-        this.description = description;
+    PetAiMode(String nameKey, String descKey) {
+        this.nameKey = nameKey;
+        this.descKey = descKey;
     }
 
-    public String getDisplayName() { return displayName; }
-    public String getDescription() { return description; }
+    public String getNameKey() { return nameKey; }
+    public String getDescKey() { return descKey; }
 
     public PetAiMode next() {
         return values()[(ordinal() + 1) % values().length];

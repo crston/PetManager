@@ -1,70 +1,96 @@
 package com.gmail.bobason01.petmanager.gui;
 
 import com.gmail.bobason01.petmanager.PetManager;
-import com.gmail.bobason01.petmanager.model.PetData;
 import com.gmail.bobason01.petmanager.manager.PetDefinitionManager.PetDefinition;
+import com.gmail.bobason01.petmanager.model.PetData;
 import org.bukkit.Bukkit;
+import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
-import java.util.Arrays;
+import java.util.ArrayList;
+import java.util.List;
 
 public class PetStatGui implements Listener {
     private final PetManager plugin;
-    public static final String TITLE_PREFIX = "§8스탯 관리: ";
 
     public PetStatGui(PetManager plugin) {
         this.plugin = plugin;
     }
 
     public void open(Player player, PetData data) {
-        Inventory inv = Bukkit.createInventory(null, 27, TITLE_PREFIX + data.getPetName());
+        String title = plugin.getLocaleManager().getMessage(player.getLocale(), "gui-title-stat").replace("{0}", data.getPetName());
+        Inventory inv = Bukkit.createInventory(null, 27, title);
+
         PetDefinition def = plugin.getPetDefinitionManager().getDefinition(data.getPetId());
         if (def == null) return;
 
-        // 정보 아이콘 (슬롯 4)
-        inv.setItem(4, createItem(Material.BOOK, "§e[ 스탯 포인트 ]",
-                "§f남은 포인트: §a" + data.getAvailablePoints(),
-                "§7레벨업을 통해 펫은 포인트를 획득합니다."));
+        inv.setItem(4, createItem(player, Material.BOOK, "stat-points-name", "stat-points-lore", String.valueOf(data.getAvailablePoints())));
 
-        // 체력 버튼 (슬롯 11)
-        inv.setItem(11, createItem(Material.APPLE, "§c[ 체력 강화 ]",
-                "§7현재 투자: §e" + data.getStatHealth(),
-                "§7포인트당 증가량: §c+" + def.perPointHealth,
-                "", "§e좌클릭: 포인트 1 소모하여 투자"));
+        inv.setItem(11, createItem(player, Material.APPLE, "stat-health-name", "stat-health-lore",
+                String.valueOf(data.getStatHealth()), String.valueOf(def.perPointHealth)));
 
-        // 공격력 버튼 (슬롯 13)
-        inv.setItem(13, createItem(Material.IRON_SWORD, "§4[ 공격력 강화 ]",
-                "§7현재 투자: §e" + data.getStatDamage(),
-                "§7포인트당 증가량: §c+" + def.perPointDamage,
-                "", "§e좌클릭: 포인트 1 소모하여 투자"));
+        inv.setItem(13, createItem(player, Material.IRON_SWORD, "stat-damage-name", "stat-damage-lore",
+                String.valueOf(data.getStatDamage()), String.valueOf(def.perPointDamage)));
 
-        // 속도 버튼 (슬롯 15)
-        inv.setItem(15, createItem(Material.FEATHER, "§b[ 이동속도 강화 ]",
-                "§7현재 투자: §e" + data.getStatSpeed(),
-                "§7포인트당 증가량: §c+" + def.perPointSpeed,
-                "", "§e좌클릭: 포인트 1 소모하여 투자"));
+        inv.setItem(15, createItem(player, Material.FEATHER, "stat-speed-name", "stat-speed-lore",
+                String.valueOf(data.getStatSpeed()), String.valueOf(def.perPointSpeed)));
 
-        // 배경
-        ItemStack filler = createItem(Material.GRAY_STAINED_GLASS_PANE, "§7");
+        ItemStack filler = new ItemStack(Material.GRAY_STAINED_GLASS_PANE);
+        ItemMeta meta = filler.getItemMeta();
+        meta.setDisplayName("§7");
+        filler.setItemMeta(meta);
         for (int i = 0; i < 27; i++) if (inv.getItem(i) == null) inv.setItem(i, filler);
 
         plugin.getPetController().setEditingPet(player, data);
         player.openInventory(inv);
     }
 
+    private ItemStack createItem(Player p, Material mat, String nameKey, String loreKey, String... args) {
+        ItemStack item = new ItemStack(mat);
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.setDisplayName(plugin.getLocaleManager().getMessage(p.getLocale(), nameKey));
+            List<String> rawLore = plugin.getLocaleManager().getMessageList(p.getLocale(), loreKey);
+            List<String> finalLore = new ArrayList<>();
+            for (String line : rawLore) {
+                String processed = line;
+                for (int i = 0; i < args.length; i++) {
+                    processed = processed.replace("{" + i + "}", args[i]);
+                }
+                finalLore.add(processed);
+            }
+            meta.setLore(finalLore);
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    // [추가] 드래그 금지
+    @EventHandler
+    public void onDrag(InventoryDragEvent event) {
+        if (ChatColor.stripColor(event.getView().getTitle()).startsWith(ChatColor.stripColor(plugin.getLocaleManager().getMessage("ko_kr", "gui-title-stat").split(":")[0]))) {
+            event.setCancelled(true);
+        }
+    }
+
     @EventHandler
     public void onClick(InventoryClickEvent event) {
-        if (!event.getView().getTitle().startsWith(TITLE_PREFIX)) return;
+        if (!ChatColor.stripColor(event.getView().getTitle()).startsWith(ChatColor.stripColor(plugin.getLocaleManager().getMessage("ko_kr", "gui-title-stat").split(":")[0]))) return;
+
+        // [핵심] 이벤트 취소 (아이템 빼기 방지)
         event.setCancelled(true);
+
         if (event.getCurrentItem() == null || !event.isLeftClick()) return;
+        if (event.getClickedInventory() != event.getView().getTopInventory()) return; // 상단 인벤토리만 처리
 
         Player player = (Player) event.getWhoClicked();
         PetData data = plugin.getPetController().getEditingPet(player);
@@ -72,21 +98,21 @@ public class PetStatGui implements Listener {
 
         if (data.getAvailablePoints() <= 0) {
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
-            player.sendMessage("§c남은 스탯 포인트가 없습니다.");
+            plugin.getLocaleManager().sendMessage(player, "stat-no-points");
             return;
         }
 
         boolean updated = false;
         switch (event.getSlot()) {
-            case 11: // HP
+            case 11:
                 data.setStatHealth(data.getStatHealth() + 1);
                 updated = true;
                 break;
-            case 13: // Damage
+            case 13:
                 data.setStatDamage(data.getStatDamage() + 1);
                 updated = true;
                 break;
-            case 15: // Speed
+            case 15:
                 data.setStatSpeed(data.getStatSpeed() + 1);
                 updated = true;
                 break;
@@ -97,17 +123,8 @@ public class PetStatGui implements Listener {
             player.playSound(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1f);
             plugin.getPetStorageManager().saveAllData();
             plugin.getPetController().updateStats(player, data);
-            player.sendMessage("§a[스탯] §f" + event.getCurrentItem().getItemMeta().getDisplayName() + "에 투자했습니다.");
+            plugin.getLocaleManager().sendMessage(player, "stat-upgraded", event.getCurrentItem().getItemMeta().getDisplayName());
             open(player, data);
         }
-    }
-
-    private ItemStack createItem(Material m, String name, String... lore) {
-        ItemStack i = new ItemStack(m);
-        ItemMeta meta = i.getItemMeta();
-        meta.setDisplayName(name);
-        meta.setLore(Arrays.asList(lore));
-        i.setItemMeta(meta);
-        return i;
     }
 }

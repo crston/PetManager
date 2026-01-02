@@ -4,63 +4,50 @@ import com.gmail.bobason01.petmanager.PetManager;
 import com.gmail.bobason01.petmanager.model.PetAiMode;
 import com.gmail.bobason01.petmanager.model.PetData;
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor; // ChatColor import 추가
+import org.bukkit.ChatColor;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataType;
 
-import java.util.Arrays;
+import java.util.ArrayList;
+import java.util.List;
 
 public class PetMenuGui implements Listener {
 
     private final PetManager plugin;
-    public static final String TITLE_PREFIX = ChatColor.DARK_GRAY + "펫 관리: "; // &7로 변경
+    private final NamespacedKey systemItemKey;
 
     public PetMenuGui(PetManager plugin) {
         this.plugin = plugin;
+        this.systemItemKey = new NamespacedKey(plugin, "is_system_item");
     }
 
     public void open(Player player, PetData data) {
-        Inventory inv = Bukkit.createInventory(null, 9, TITLE_PREFIX + data.getPetName());
+        String rawTitle = plugin.getLocaleManager().getMessage(player.getLocale(), "gui-title-menu");
+        String title = ChatColor.stripColor(rawTitle).replace("{0}", data.getPetName());
+
+        Inventory inv = Bukkit.createInventory(null, 9, "§f" + title);
+
         PetAiMode currentMode = data.getAiMode();
+        String modeName = plugin.getLocaleManager().getMessage(player.getLocale(), currentMode.getNameKey());
 
-        // 1. AI 모드 버튼
-        Material aiMat = switch (currentMode) {
-            case AGGRESSIVE -> Material.IRON_SWORD;
-            case DEFENSIVE -> Material.SHIELD;
-            default -> Material.FEATHER;
-        };
-        inv.setItem(1, createItem(aiMat,
-                "&d[ AI 설정 ]",
-                "&7현재 모드: " + currentMode.getDisplayName(),
-                "&e클릭하여 모드를 변경합니다."));
+        inv.setItem(1, createItem(player, getAiIcon(currentMode), "menu-ai-name", "menu-ai-lore", modeName));
+        inv.setItem(3, createItem(player, Material.DIAMOND_CHESTPLATE, "menu-equip-name", "menu-equip-lore"));
+        inv.setItem(5, createItem(player, Material.CHEST, "menu-storage-name", "menu-storage-lore"));
+        inv.setItem(7, createItem(player, Material.RED_DYE, "menu-despawn-name", "menu-despawn-lore"));
 
-        // 2. 장비 장착 버튼
-        inv.setItem(3, createItem(Material.DIAMOND_CHESTPLATE,
-                "&b[ 장비 장착 ]",
-                "&7펫의 스탯에 영향을 주는",
-                "&7장비를 관리합니다.",
-                "",
-                "&e클릭하여 장비창 열기"));
-
-        // 3. 펫 인벤토리 버튼 (저장 공간)
-        inv.setItem(5, createItem(Material.CHEST,
-                "&6[ 펫 가방 ]",
-                "&7펫의 인벤토리 (저장 공간)를 엽니다."));
-
-        // 4. 소환 해제 버튼
-        inv.setItem(7, createItem(Material.RED_DYE,
-                "&c[ 소환 해제 ]",
-                "&7펫을 즉시 집으로 돌려보냅니다."));
-
-        // 배경 채우기
-        ItemStack filler = createItem(Material.GRAY_STAINED_GLASS_PANE, "&7");
+        ItemStack filler = createSystemFiller();
         for (int i = 0; i < 9; i++) {
             if (inv.getItem(i) == null) inv.setItem(i, filler);
         }
@@ -69,63 +56,115 @@ public class PetMenuGui implements Listener {
         player.openInventory(inv);
     }
 
-    @EventHandler
-    public void onClick(InventoryClickEvent event) {
-        // [수정] ChatColor.stripColor를 사용해 §8을 제거하고 비교
-        if (!ChatColor.stripColor(event.getView().getTitle()).startsWith(ChatColor.stripColor(TITLE_PREFIX))) return;
-        event.setCancelled(true);
+    private Material getAiIcon(PetAiMode mode) {
+        return switch (mode) {
+            case AGGRESSIVE -> Material.IRON_SWORD;
+            case DEFENSIVE -> Material.SHIELD;
+            default -> Material.FEATHER;
+        };
+    }
 
-        if (event.getCurrentItem() == null) return;
+    private ItemStack createItem(Player p, Material mat, String nameKey, String loreKey, String... args) {
+        ItemStack item = new ItemStack(mat);
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.getPersistentDataContainer().set(systemItemKey, PersistentDataType.BYTE, (byte) 1);
+            meta.setDisplayName(plugin.getLocaleManager().getMessage(p.getLocale(), nameKey));
+
+            List<String> rawLore = plugin.getLocaleManager().getMessageList(p.getLocale(), loreKey);
+            List<String> finalLore = new ArrayList<>();
+            for (String line : rawLore) {
+                String processed = line;
+                for (int i = 0; i < args.length; i++) {
+                    processed = processed.replace("{" + i + "}", args[i]);
+                }
+                finalLore.add(processed);
+            }
+            meta.setLore(finalLore);
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    private ItemStack createSystemFiller() {
+        ItemStack filler = new ItemStack(Material.GRAY_STAINED_GLASS_PANE);
+        ItemMeta meta = filler.getItemMeta();
+        if (meta != null) {
+            meta.getPersistentDataContainer().set(systemItemKey, PersistentDataType.BYTE, (byte) 1);
+            meta.setDisplayName(" ");
+            filler.setItemMeta(meta);
+        }
+        return filler;
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onDrag(InventoryDragEvent event) {
+        if (isGui(event.getView().getTitle())) {
+            event.setCancelled(true);
+            event.setResult(Event.Result.DENY);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onClick(InventoryClickEvent event) {
+        if (!isGui(event.getView().getTitle())) return;
+
+        // 1.21 필수 대응: 무조건 취소 및 DENY 설정
+        event.setCancelled(true);
+        event.setResult(Event.Result.DENY);
+
+        if (event.getClickedInventory() == null || event.getClickedInventory() != event.getView().getTopInventory()) return;
+
+        ItemStack current = event.getCurrentItem();
+        if (current == null || current.getType() == Material.AIR) return;
+
+        // 시스템 아이템 태그 확인
+        if (!current.hasItemMeta() || !current.getItemMeta().getPersistentDataContainer().has(systemItemKey, PersistentDataType.BYTE)) {
+            return;
+        }
 
         Player player = (Player) event.getWhoClicked();
         PetData data = plugin.getPetController().getEditingPet(player);
-
         if (data == null) {
             player.closeInventory();
             return;
         }
 
-        // 사망 또는 탐험 중에는 메뉴를 열 수 없으므로, 클릭을 막고 닫아줘야 함.
-        if (data.isDead() || data.isOnExpedition()) {
-            player.sendMessage(ChatColor.translateAlternateColorCodes('&', "&c펫이 사망/탐험 중입니다. 잠시 기다려주세요."));
-            player.closeInventory();
-            return;
-        }
-
+        Runnable nextTask = null;
         switch (event.getSlot()) {
-            case 1: // AI 모드 변경
+            case 1:
                 PetAiMode nextMode = data.getAiMode().next();
                 data.setAiMode(nextMode);
-
                 player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 1f, 1f);
-                plugin.getLocaleManager().sendMessage(player, "ai-mode-changed", nextMode.getDisplayName());
-
-                open(player, data);
+                String modeName = plugin.getLocaleManager().getMessage(player.getLocale(), nextMode.getNameKey());
+                plugin.getLocaleManager().sendMessage(player, "ai-mode-changed", modeName);
+                nextTask = () -> open(player, data);
                 break;
-
-            case 3: // 장비 창 (Stat/Equipment)
-            case 5: // 펫 인벤토리 (Storage)
-                new PetEquipmentGui(plugin).open(player, data);
+            case 3:
                 player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 1f, 1f);
+                nextTask = () -> new PetEquipmentGui(plugin).open(player, data);
                 break;
-
-            case 7: // 소환 해제
+            case 5:
+                player.playSound(player.getLocation(), Sound.BLOCK_CHEST_OPEN, 1f, 1f);
+                nextTask = () -> new PetInventoryGui(plugin).open(player, data);
+                break;
+            case 7:
                 plugin.getPetController().despawnPet(player);
                 player.closeInventory();
                 player.playSound(player.getLocation(), Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 1f);
-                break;
+                return;
+        }
+
+        // [중요] 1틱 지연 호출로 1.21의 클릭 고스트 현상을 해결
+        if (nextTask != null) {
+            final Runnable task = nextTask;
+            Bukkit.getScheduler().runTask(plugin, task);
         }
     }
 
-    private ItemStack createItem(Material m, String name, String... lore) {
-        ItemStack i = new ItemStack(m);
-        ItemMeta meta = i.getItemMeta();
-        if (meta != null) {
-            meta.setDisplayName(ChatColor.translateAlternateColorCodes('&', name));
-            // 로어에도 색상 코드 적용
-            meta.setLore(Arrays.stream(lore).map(s -> ChatColor.translateAlternateColorCodes('&', s)).toList());
-            i.setItemMeta(meta);
-        }
-        return i;
+    private boolean isGui(String title) {
+        // 타이틀 비교 시 색상 코드 제거 및 공통 부분 확인
+        String stripped = ChatColor.stripColor(title);
+        return stripped.contains("Pet Menu") || stripped.contains("펫 메뉴");
     }
 }

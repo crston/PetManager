@@ -25,7 +25,6 @@ public class PetOwnerCreditListener implements Listener {
         this.plugin = plugin;
     }
 
-    // 1. 팀킬 방지
     @EventHandler
     public void onPetAttackOwner(EntityDamageByEntityEvent event) {
         if (event.getEntity() instanceof Player) {
@@ -45,7 +44,6 @@ public class PetOwnerCreditListener implements Listener {
         }
     }
 
-    // 2. 사망 처리 (시체 방지)
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onPetFatalDamage(EntityDamageEvent event) {
         if (!(event.getEntity() instanceof LivingEntity)) return;
@@ -92,7 +90,6 @@ public class PetOwnerCreditListener implements Listener {
         plugin.getPetStorageManager().saveAllData();
     }
 
-    // 3. 보상 획득
     @EventHandler
     public void onDeath(EntityDeathEvent e) {
         if (e.getEntity().getKiller() == null && e.getEntity().getLastDamageCause() instanceof EntityDamageByEntityEvent) {

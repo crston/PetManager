@@ -15,48 +15,48 @@ public class PetAdminCommand implements CommandExecutor {
     @Override
     public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
         if (!sender.hasPermission("petmanager.admin")) {
-            sender.sendMessage(plugin.getLocaleManager().getMessage("ko_kr", "command-no-permission"));
+            plugin.getLocaleManager().sendMessage(sender, "command-no-permission");
             return true;
         }
 
         if (args.length == 0) {
-            sender.sendMessage("§cUsage: /petadmin <create|giveexp|setlevel|reload>");
+            plugin.getLocaleManager().sendMessage(sender, "command-usage-admin");
             return true;
         }
 
         String sub = args[0].toLowerCase();
 
-        // 1. Reload
         if (sub.equals("reload")) {
             plugin.reloadConfig();
             plugin.getLocaleManager().loadLocales();
             plugin.getPetDefinitionManager().loadConfig();
-            sender.sendMessage("§aConfiguration reloaded.");
+            plugin.getLocaleManager().sendMessage(sender, "command-reload");
             return true;
         }
 
-        // 2. Create Pet: /petadmin create <player> <petId> <name>
         if (sub.equals("create")) {
             if (args.length < 4) {
-                sender.sendMessage("§cUsage: /petadmin create <player> <petId> <name>");
+                plugin.getLocaleManager().sendMessage(sender, "command-usage-create");
                 return true;
             }
             Player target = Bukkit.getPlayer(args[1]);
-            if (target == null) { sender.sendMessage("§cPlayer not found."); return true; }
-
-            String petId = args[2];
-            if (plugin.getPetDefinitionManager().getDefinition(petId) == null) {
-                sender.sendMessage("§cInvalid Pet ID.");
+            if (target == null) {
+                plugin.getLocaleManager().sendMessage(sender, "command-player-not-found");
                 return true;
             }
 
-            String name = args[3].replace("_", " "); // 언더바를 공백으로 치환
+            String petId = args[2];
+            if (plugin.getPetDefinitionManager().getDefinition(petId) == null) {
+                plugin.getLocaleManager().sendMessage(sender, "command-invalid-pet-id");
+                return true;
+            }
+
+            String name = args[3].replace("_", " ");
             plugin.getPetStorageManager().addPet(target.getUniqueId(), petId, name);
-            sender.sendMessage("§aCreated pet '" + name + "' for " + target.getName());
+            plugin.getLocaleManager().sendMessage(sender, "command-pet-created", target.getName(), name);
             return true;
         }
 
-        // 3. Give Exp: /petadmin giveexp <player> <amount>
         if (sub.equals("giveexp")) {
             if (args.length < 3) return false;
             Player target = Bukkit.getPlayer(args[1]);
@@ -64,13 +64,13 @@ public class PetAdminCommand implements CommandExecutor {
 
             PetData activePet = plugin.getPetController().getActivePetData(target);
             if (activePet == null) {
-                sender.sendMessage("§cTarget has no active pet.");
+                plugin.getLocaleManager().sendMessage(sender, "command-no-active-pet");
                 return true;
             }
 
             double amt = Double.parseDouble(args[2]);
             plugin.getPetController().addExp(target, activePet, amt);
-            sender.sendMessage("§aGave " + amt + " EXP.");
+            plugin.getLocaleManager().sendMessage(sender, "command-exp-given", amt);
             return true;
         }
 

@@ -15,7 +15,12 @@ public class PetDefinitionManager {
 
     private final PetManager plugin;
     private final Map<String, PetDefinition> definitions = new HashMap<>();
+
+    // 슬롯 인덱스(Integer) -> 슬롯 ID(String) 매핑
     private final Map<Integer, String> slotIdMap = new HashMap<>();
+
+    // 슬롯 ID(String) -> 허용된 MMOItems Type 집합(Set<String>)
+    private final Map<String, Set<String>> slotAllowedTypes = new HashMap<>();
 
     public PetDefinitionManager(PetManager plugin) {
         this.plugin = plugin;
@@ -25,16 +30,30 @@ public class PetDefinitionManager {
     public void loadConfig() {
         definitions.clear();
         slotIdMap.clear();
+        slotAllowedTypes.clear();
 
-        // 1. GUI 슬롯 ID 매핑 로드 (config.yml)
+        // GUI 및 MMOItems 타입 제한 로드
         ConfigurationSection guiSection = plugin.getConfig().getConfigurationSection("gui.equipment.layout");
         if (guiSection != null) {
             for (String key : guiSection.getKeys(false)) {
-                slotIdMap.put(guiSection.getInt(key + ".slot"), guiSection.getString(key + ".id"));
+                int slot = guiSection.getInt(key + ".slot");
+                String id = guiSection.getString(key + ".id");
+
+                slotIdMap.put(slot, id);
+
+                // MMOItems Allowed Types 로드
+                List<String> types = guiSection.getStringList(key + ".allowed-types");
+                if (!types.isEmpty()) {
+                    // 대문자로 변환하여 Set에 저장 (빠른 검색 및 중복 방지)
+                    Set<String> typeSet = slotAllowedTypes.computeIfAbsent(id, k -> new HashSet<>());
+                    for (String t : types) {
+                        typeSet.add(t.toUpperCase());
+                    }
+                }
             }
         }
 
-        // 2. pets 폴더 내의 파일들 로드
+        // 펫 정의 파일 로드 (pets 폴더)
         File petsFolder = new File(plugin.getDataFolder(), "pets");
         if (!petsFolder.exists()) petsFolder.mkdirs();
 
@@ -59,14 +78,12 @@ public class PetDefinitionManager {
                 def.mythicMobId = sec.getString("mob-id");
                 def.megModelId = sec.getString("model-id");
 
-                // [로드] 아이콘 설정
                 def.iconMaterial = Material.getMaterial(sec.getString("icon.material", "PAPER").toUpperCase());
                 def.iconCustomModelData = sec.getInt("icon.custom-model-data", 0);
                 def.iconLore = sec.getStringList("icon.lore");
 
                 def.allowedSlots = new HashSet<>(sec.getStringList("allowed-equipment"));
 
-                // [로드] 커스텀 명령어 맵핑 (DTO 사용)
                 if (sec.contains("commands")) {
                     ConfigurationSection cmdList = sec.getConfigurationSection("commands");
                     if (cmdList != null) {
@@ -86,18 +103,15 @@ public class PetDefinitionManager {
                     }
                 }
 
-                // 부활 설정
                 def.reviveCooldown = sec.getLong("revival.cooldown", 300);
                 def.autoRespawn = sec.getBoolean("revival.auto-respawn", false);
                 def.deathPenaltyExp = sec.getDouble("revival.death-penalty-exp", 0.0);
 
-                // 레벨링 & 스탯 포인트
                 def.baseExp = sec.getDouble("leveling.base-exp", 100.0);
                 def.expMultiplier = sec.getDouble("leveling.multiplier", 50.0);
                 def.maxLevel = sec.getInt("leveling.max-level", 100);
                 def.pointsPerLevel = sec.getInt("leveling.points-per-level", 3);
 
-                // 스탯 (Base, Per-Point, Max-Point)
                 def.baseHealth = sec.getDouble("stats.health.base", 20.0);
                 def.perPointHealth = sec.getDouble("stats.health.per-point", 2.0);
                 def.maxPointsHealth = sec.getInt("stats.health.max-points", -1);
@@ -117,10 +131,24 @@ public class PetDefinitionManager {
         }
     }
 
+    /**
+     * 해당 장비 슬롯(ID)에 특정 MMOItems Type이 허용되는지 확인합니다.
+     * @param slotId 장비 슬롯 ID (예: HEAD, RING)
+     * @param mmoItemType MMOItems의 Type 이름 (예: HELMET, SWORD)
+     * @return 허용 여부 (설정이 없으면 기본 허용)
+     */
+    public boolean isTypeAllowed(String slotId, String mmoItemType) {
+        // 설정된 제한이 없으면 모든 아이템 허용
+        if (!slotAllowedTypes.containsKey(slotId)) return true;
+
+        // MMOItem이 아닌 경우(null) 혹은 타입이 안 맞는 경우 차단
+        if (mmoItemType == null) return false;
+
+        return slotAllowedTypes.get(slotId).contains(mmoItemType.toUpperCase());
+    }
+
     public PetDefinition getDefinition(String petId) { return definitions.get(petId); }
     public Map<Integer, String> getSlotIdMap() { return slotIdMap; }
-
-    // PetTabCompleter에서 사용됨
     public Collection<PetDefinition> getAllDefinitions() { return definitions.values(); }
 
     public static class PetDefinition {
@@ -129,13 +157,12 @@ public class PetDefinitionManager {
         public String mythicMobId;
         public String megModelId;
 
-        // 아이콘 설정
         public Material iconMaterial;
         public int iconCustomModelData;
         public List<String> iconLore;
 
         public Set<String> allowedSlots;
-        public Map<String, CommandDefinition> customCommands = new HashMap<>(); // CommandDefinition DTO
+        public Map<String, CommandDefinition> customCommands = new HashMap<>();
 
         public long reviveCooldown;
         public boolean autoRespawn;
@@ -145,9 +172,8 @@ public class PetDefinitionManager {
         public int maxLevel;
         public int pointsPerLevel;
 
-        // 스탯
         public double baseHealth, perPointHealth;
-        public int maxPointsHealth; // 최대 투자 가능 포인트
+        public int maxPointsHealth;
 
         public double baseDamage, perPointDamage;
         public int maxPointsDamage;

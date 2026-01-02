@@ -6,36 +6,23 @@ import java.util.Map;
 import java.util.UUID;
 
 public class PetData {
-    // 식별자 (변경 불가)
     private final UUID ownerUuid;
     private final String petId;
-
-    // 변경 가능 필드
     private String petName;
-
-    // 상태
     private boolean isSpawned;
     private long expeditionEndTime;
     private long deathTime;
-
-    // 성장
     private int level;
     private double currentExp;
-
-    // 스탯 포인트 시스템
     private int availablePoints;
     private int statHealth;
     private int statDamage;
     private int statSpeed;
-
     private PetAiMode aiMode = PetAiMode.PASSIVE;
-
-    // 저장소
     private Map<Integer, ItemStack[]> inventoryPages;
     private Map<Integer, ItemStack> equipment;
-    private Map<String, Long> skillCooldowns; // 스킬 쿨타임
+    private Map<String, Long> skillCooldowns;
 
-    // --- 생성자 ---
     public PetData(UUID ownerUuid, String petId, String petName) {
         this.ownerUuid = ownerUuid;
         this.petId = petId;
@@ -54,7 +41,6 @@ public class PetData {
         this.skillCooldowns = new HashMap<>();
     }
 
-    // 데이터 로드용 (전체 필드)
     public PetData(UUID ownerUuid, String petId, String petName, int level, double currentExp,
                    long expeditionEndTime, long deathTime, PetAiMode aiMode,
                    int availablePoints, int statHealth, int statDamage, int statSpeed,
@@ -76,7 +62,6 @@ public class PetData {
         this.equipment = new HashMap<>();
     }
 
-    // --- Getter & Setter (모두 포함) ---
     public boolean isOnExpedition() { return expeditionEndTime > 0; }
     public boolean isDead() { return deathTime > 0; }
     public UUID getOwnerUuid() { return ownerUuid; }

@@ -1,0 +1,76 @@
+# Pet Unique ID / 펫 고유 ID
+griffin:
+  # Name displayed in GUI / GUI에 표시될 이름
+  display-name: "Royal Griffin"
+
+  # MythicMobs internal ID / MythicMobs에 등록된 모브 ID
+  mob-id: "MythicGriffin"
+
+  # ModelEngine ID (If used) / ModelEngine 모델 ID (사용 시)
+  model-id: "griffin_model"
+
+  # Icon settings for Main GUI / 메인 GUI 아이콘 설정
+  icon:
+    material: "FEATHER"
+    custom-model-data: 101
+    lore:
+      - "&7[English] A majestic beast that rules the skies."
+      - "&7[Korean] 하늘을 지배하는 고귀한 맹수입니다."
+      - ""
+      - "&7- Excels in high-speed physical attacks."
+      - "&7- 빠른 속도의 물리 공격에 특화되어 있습니다."
+
+  # Allowed Equipment Slots / 장착 가능한 슬롯 ID
+  # Must match the IDs defined in config.yml
+  # config.yml에서 정의한 ID와 일치해야 합니다.
+  allowed-equipment:
+    - "HEAD"
+    - "CHEST"
+    - "NECKLACE"
+    - "RING"
+    - "ARTIFACT"
+
+  # Custom Pet Skills / 펫 전용 명령어 (스킬)
+  commands:
+    dash:
+      # Action to trigger in MythicMobs / MythicMobs 시그널 트리거
+      action: "signal:dash"
+      # Requirement: Aggressive mode / 요구사항: 공격적 모드
+      mode-required: "AGGRESSIVE"
+      cooldown-seconds: 10
+    roar:
+      action: "signal:roar"
+      # Requirement: Defensive mode / 요구사항: 방어적 모드
+      mode-required: "DEFENSIVE"
+      cooldown-seconds: 20
+
+  # Revival & Penalty / 부활 및 패널티 설정
+  revival:
+    # Seconds to wait before revival / 부활 대기 시간 (초)
+    cooldown: 180
+    # Auto respawn after cooldown / 대기 시간 후 자동 소환 여부
+    auto-respawn: true
+    # % of current EXP lost on death / 사망 시 잃을 경험치 비율 (%)
+    death-penalty-exp: 5.0
+
+  # Growth Settings / 레벨업 설정
+  leveling:
+    base-exp: 200.0
+    multiplier: 1.5
+    max-level: 50
+    points-per-level: 5
+
+  # Base Stats & Growth / 기본 능력치 및 포인트당 증가량
+  stats:
+    health:
+      base: 40.0
+      per-point: 4.0
+      max-points: 100
+    damage:
+      base: 8.0
+      per-point: 1.5
+      max-points: 100
+    speed:
+      base: 0.3
+      per-point: 0.005
+      max-points: 50
