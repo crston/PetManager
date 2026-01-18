@@ -58,12 +58,30 @@ gui-lore-dead-timer: "&c부활 대기 중: {0}초"
 # 스탯 GUI
 stat-points-name: "&e남은 포인트: {0}"
 stat-points-lore: ["&7펫의 능력치를 강화할 수 있습니다."]
-stat-health-name: "&c체력 증가"
-stat-health-lore: ["&7현재 보너스: &f+{0}", "&7포인트당 증가량: &f+{1}", "", "&e클릭하여 강화"]
-stat-damage-name: "&6공격력 증가"
-stat-damage-lore: ["&7현재 보너스: &f+{0}", "&7포인트당 증가량: &f+{1}", "", "&e클릭하여 강화"]
-stat-speed-name: "&b이동속도 증가"
-stat-speed-lore: ["&7현재 보너스: &f+{0}", "&7포인트당 증가량: &f+{1}", "", "&e클릭하여 강화"]
+
+stat-health-name: "&c체력 (Health)"
+stat-health-lore:
+  - "&7현재 수치: &a{2}"
+  - "&7투자 포인트: &f{0}"
+  - "&7포인트당 증가: &f+{1}"
+  - ""
+  - "&e클릭하여 강화"
+
+stat-damage-name: "&6공격력 (Damage)"
+stat-damage-lore:
+  - "&7현재 수치: &a{2}"
+  - "&7투자 포인트: &f{0}"
+  - "&7포인트당 증가: &f+{1}"
+  - ""
+  - "&e클릭하여 강화"
+
+stat-speed-name: "&b이동속도 (Speed)"
+stat-speed-lore:
+  - "&7현재 수치: &a{2}"
+  - "&7투자 포인트: &f{0}"
+  - "&7포인트당 증가: &f+{1}"
+  - ""
+  - "&e클릭하여 강화"
 
 # 메뉴 GUI
 menu-ai-name: "&eAI 설정 변경"
@@ -82,8 +100,14 @@ gui-status-spawned: "&a소환됨"
 gui-status-standby: "&7대기 중"
 
 ai-mode-passive: "&f수동적 (따라오기)"
+ai-desc-passive: "&7펫이 주인을 따라다니며 전투에 참여하지 않습니다."
+
 ai-mode-defensive: "&e방어적 (반격)"
+ai-desc-defensive: "&7주인이나 자신이 공격받으면 반격합니다."
+
 ai-mode-aggressive: "&c공격적 (선공)"
+ai-desc-aggressive: "&7주변의 몬스터를 감지하여 선공합니다."
+
 ai-mode-changed: "&7AI 모드가 변경되었습니다: {0}"
 
 # 원정
@@ -96,3 +120,10 @@ expedition-cancel: "&c{0}의 원정이 취소되었습니다."
 
 # 장착 체크
 equip-invalid-type: "&c이 슬롯에는 해당 타입의 장비를 착용할 수 없습니다."
+
+pet-mounted: "&a{0}에 탑승했습니다! &7(WASD로 조종)"
+pet-unmounted: "&7{0}에서 내렸습니다."
+pet-not-owner: "&c본인의 펫이 아닙니다."
+command-usage-use: "&7사용법: /pet use <기술명>"
+requires-modelengine: "&cModelEngine 플러그인이 필요합니다."
+already-mounting: "&c이미 탑승 중입니다."

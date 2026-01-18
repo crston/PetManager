@@ -1,108 +1,404 @@
 package com.gmail.bobason01.petmanager.manager;
 
 import com.gmail.bobason01.petmanager.PetManager;
+import com.gmail.bobason01.petmanager.gui.PetMenuGui;
 import com.gmail.bobason01.petmanager.manager.PetDefinitionManager.PetDefinition;
 import com.gmail.bobason01.petmanager.model.CommandDefinition;
 import com.gmail.bobason01.petmanager.model.PetAiMode;
 import com.gmail.bobason01.petmanager.model.PetData;
 import com.gmail.bobason01.petmanager.model.pet.PetEntity;
+import com.gmail.bobason01.petmanager.manager.PetFactory;
 import com.gmail.bobason01.petmanager.utils.PetStatHelper;
 import com.gmail.bobason01.petmanager.utils.StatCalculator;
+import com.ticxo.modelengine.api.ModelEngineAPI;
+import com.ticxo.modelengine.api.model.ModeledEntity;
+import com.ticxo.modelengine.api.model.bone.manager.MountManager;
+import com.ticxo.modelengine.api.mount.controller.MountControllerTypes;
 import io.lumine.mythic.bukkit.MythicBukkit;
 import io.lumine.mythic.core.skills.placeholders.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
-import org.bukkit.entity.Entity;
-import org.bukkit.entity.LivingEntity;
-import org.bukkit.entity.Mob;
-import org.bukkit.entity.Monster;
-import org.bukkit.entity.Player;
+import org.bukkit.Material;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.entity.*;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitRunnable;
+import org.spigotmc.event.entity.EntityDismountEvent;
 
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-public class PetController {
+public class PetController implements Listener {
 
     private final PetManager plugin;
 
-    // 활성화된 펫 엔티티 관리 (Player UUID -> PetEntity)
+    // 데이터 관리
     private final Map<UUID, PetEntity> activePets = new ConcurrentHashMap<>();
-
-    // 엔티티 UUID로 PetData 역참조 (Entity UUID -> PetData)
     private final Map<UUID, PetData> entityToData = new ConcurrentHashMap<>();
-
-    // GUI 수정 중인 펫 데이터 추적
     private final Map<UUID, PetData> editingPets = new ConcurrentHashMap<>();
 
+    // [Proxy] 투명 말 관리 (ModelEngine Native 탑승 불가 시 사용)
+    private final Map<UUID, Horse> activeProxyMounts = new ConcurrentHashMap<>();
+
+    // [Native] ModelEngine 자체 탑승 관리
+    private final Map<UUID, UUID> activeModelEngineMounts = new ConcurrentHashMap<>(); // PlayerUUID -> PetUUID
+
+    private final Map<UUID, Long> interactCooldown = new ConcurrentHashMap<>();
     private long tickCounter = 0;
 
     public PetController(PetManager plugin) {
         this.plugin = plugin;
-        startTask();
+        plugin.getServer().getPluginManager().registerEvents(this, plugin);
+        startSyncTask();
         registerMythicPlaceholders();
     }
 
     // =================================================================
-    // MythicMobs Placeholders
+    // [1] 상호작용: 클릭 및 탑승 (MCPets 로직 적용)
     // =================================================================
 
-    private void registerMythicPlaceholders() {
-        if (!Bukkit.getPluginManager().isPluginEnabled("MythicMobs")) return;
-        if (MythicBukkit.inst() == null || MythicBukkit.inst().getPlaceholderManager() == null) return;
+    // [수정] ignoreCancelled = true 제거 (쉬프트 우클릭 메뉴 작동을 위해 필수)
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onPetInteract(PlayerInteractEntityEvent event) {
+        if (event.getHand() != EquipmentSlot.HAND) return;
 
-        registerPlaceholder("pet.damagemodifier", "DAMAGE");
-        registerPlaceholder("pet.maxhealthmodifier", "HEALTH");
-        registerPlaceholder("pet.speedmodifier", "SPEED");
-    }
+        Entity clickedEntity = event.getRightClicked();
+        Player player = event.getPlayer();
+        UUID playerUuid = player.getUniqueId();
 
-    private void registerPlaceholder(String key, String type) {
-        MythicBukkit.inst().getPlaceholderManager().register(key, Placeholder.meta((meta, arg) -> {
-            if (meta.getCaster().getEntity() == null) return "0";
-            UUID uuid = meta.getCaster().getEntity().getBukkitEntity().getUniqueId();
-            PetData data = entityToData.get(uuid);
+        // 1. 투명 말 클릭 방지
+        if (clickedEntity instanceof Horse && activeProxyMounts.containsValue(clickedEntity)) return;
 
-            if (data == null) return "1"; // 데이터가 없으면 배율 1 (기본값)
-            return String.valueOf(getFinalStat(data, type));
-        }));
-    }
+        // 2. 펫 데이터 찾기
+        PetData data = findPetData(clickedEntity);
+        if (data == null) return;
 
-    private double getFinalStat(PetData data, String type) {
-        PetDefinition def = plugin.getPetDefinitionManager().getDefinition(data.getPetId());
-        if (def == null) return 0.0;
+        // 3. 주인 확인
+        if (!data.getOwnerUuid().equals(playerUuid)) {
+            plugin.getLocaleManager().sendMessage(player, "pet-not-owner");
+            return;
+        }
 
-        double value = 0.0;
+        // 4. 쿨타임
+        long now = System.currentTimeMillis();
+        if (interactCooldown.containsKey(playerUuid) && (now - interactCooldown.get(playerUuid) < 500)) return;
+        interactCooldown.put(playerUuid, now);
 
-        if (type.equals("HEALTH")) {
-            value = StatCalculator.getMaxHealth(def, data);
-            if (data.getEquipment() != null) {
-                for (ItemStack i : data.getEquipment().values()) {
-                    if (i != null) value += PetStatHelper.getMaxHealth(i);
-                }
-            }
-        } else if (type.equals("DAMAGE")) {
-            value = StatCalculator.getDamage(def, data);
-            if (data.getEquipment() != null) {
-                for (ItemStack i : data.getEquipment().values()) {
-                    if (i != null) value += PetStatHelper.getAttackDamage(i);
-                }
-            }
-        } else if (type.equals("SPEED")) {
-            value = StatCalculator.getSpeed(def, data);
-            if (data.getEquipment() != null) {
-                for (ItemStack i : data.getEquipment().values()) {
-                    if (i != null) value += PetStatHelper.getMovementSpeed(i);
+        event.setCancelled(true);
+
+        // 5. 로직 실행
+        if (player.isSneaking()) {
+            new PetMenuGui(plugin).open(player, data);
+        } else {
+            PetEntity petEntityWrapper = activePets.get(playerUuid);
+            if (petEntityWrapper != null && petEntityWrapper.getUniqueId() != null) {
+                Entity baseEntity = Bukkit.getEntity(petEntityWrapper.getUniqueId());
+                if (baseEntity != null) {
+                    Bukkit.getScheduler().runTask(plugin, () -> handleMount(baseEntity, player, data));
                 }
             }
         }
-        return value;
+    }
+
+    private void handleMount(Entity petEntity, Player player, PetData data) {
+        // 이미 탑승 중이면 내리기
+        if (isMounted(player)) {
+            dismount(player);
+            return;
+        }
+
+        // 1단계: ModelEngine Native 탑승 시도 (MCPets 로직 이식)
+        if (Bukkit.getPluginManager().isPluginEnabled("ModelEngine")) {
+            if (tryMountModelEngine(petEntity, player, data)) {
+                return; // 성공했으면 종료
+            }
+        }
+
+        // 2단계: 실패 시 투명 말(Proxy) 탑승 시도 (Fallback)
+        mountProxy(petEntity, player, data);
+    }
+
+    /**
+     * MCPets의 setMount 로직을 기반으로 재작성된 메서드
+     */
+    private boolean tryMountModelEngine(Entity petEntity, Player player, PetData data) {
+        try {
+            // MCPets: ModeledEntity 가져오기
+            ModeledEntity model = ModelEngineAPI.getModeledEntity(petEntity.getUniqueId());
+            if (model == null) return false;
+
+            // MCPets: getMountData().getMainMountManager() 사용
+            if (model.getMountData() == null) return false;
+            MountManager mountManager = model.getMountData().getMainMountManager();
+
+            if (mountManager == null) return false;
+
+            // 기존 탑승 정보 정리 (MCPets 로직)
+            if (player.getVehicle() != null) {
+                player.getVehicle().eject();
+            }
+            if (mountManager.getDriver() != null) {
+                mountManager.dismountDriver();
+            }
+
+            // 탑승 시도 (Walking Controller 사용 -> WASD 지원)
+            try {
+                mountManager.mountDriver(player, MountControllerTypes.WALKING, mountController -> {
+                    // MCPets: 설정 콜백
+                    mountController.setCanDamageMount(false);
+                    mountController.setCanInteractMount(false);
+                });
+
+                // 성공 처리
+                activeModelEngineMounts.put(player.getUniqueId(), petEntity.getUniqueId());
+                plugin.getLocaleManager().sendMessage(player, "pet-mounted", data.getPetName());
+                return true;
+
+            } catch (IllegalStateException ex) {
+                // 이미 탑승 중이거나 할 때 발생
+                return false;
+            }
+
+        } catch (NoClassDefFoundError | Exception e) {
+            // ModelEngine이 없거나 버전이 안 맞을 때
+            return false;
+        }
+    }
+
+    private void mountProxy(Entity petEntity, Player player, PetData data) {
+        disablePetPhysics(petEntity);
+
+        Location spawnLoc = petEntity.getLocation().add(0, 0.5, 0);
+        spawnLoc.setYaw(player.getLocation().getYaw());
+
+        Horse dummyMount = player.getWorld().spawn(spawnLoc, Horse.class, horse -> {
+            horse.setAI(true);
+            horse.setTamed(true);
+            horse.setOwner(player);
+            horse.getInventory().setSaddle(new ItemStack(Material.SADDLE));
+            horse.setAdult();
+            horse.setInvisible(true);
+            horse.setSilent(true);
+            horse.setInvulnerable(true);
+            horse.setCollidable(false);
+
+            double statsSpeed = getFinalStat(data, "SPEED");
+            double finalSpeed = 0.2 + (statsSpeed * 0.003);
+            if (horse.getAttribute(Attribute.GENERIC_MOVEMENT_SPEED) != null) {
+                horse.getAttribute(Attribute.GENERIC_MOVEMENT_SPEED).setBaseValue(finalSpeed);
+            }
+            if (horse.getAttribute(Attribute.HORSE_JUMP_STRENGTH) != null) {
+                horse.getAttribute(Attribute.HORSE_JUMP_STRENGTH).setBaseValue(0.7);
+            }
+        });
+
+        if (dummyMount.addPassenger(player)) {
+            activeProxyMounts.put(player.getUniqueId(), dummyMount);
+            plugin.getLocaleManager().sendMessage(player, "pet-mounted", data.getPetName());
+        } else {
+            dummyMount.remove();
+            enablePetPhysics(petEntity);
+        }
     }
 
     // =================================================================
-    // Command Logic
+    // [2] 하차 로직 (MCPets dismount 로직 반영)
     // =================================================================
+
+    private boolean isMounted(Player player) {
+        return activeProxyMounts.containsKey(player.getUniqueId()) || activeModelEngineMounts.containsKey(player.getUniqueId());
+    }
+
+    private void dismount(Player player) {
+        // Proxy 하차
+        if (activeProxyMounts.containsKey(player.getUniqueId())) {
+            Horse mount = activeProxyMounts.remove(player.getUniqueId());
+            if (mount != null) {
+                mount.removePassenger(player);
+                mount.remove();
+            }
+            restorePetState(player);
+        }
+
+        // ModelEngine Native 하차 (MCPets 로직 반영)
+        if (activeModelEngineMounts.containsKey(player.getUniqueId())) {
+            UUID petUuid = activeModelEngineMounts.remove(player.getUniqueId());
+
+            if (Bukkit.getPluginManager().isPluginEnabled("ModelEngine")) {
+                try {
+                    ModeledEntity model = ModelEngineAPI.getModeledEntity(petUuid);
+                    if (model != null && model.getMountData() != null) {
+                        MountManager mountManager = model.getMountData().getMainMountManager();
+                        if (mountManager != null) {
+                            mountManager.dismountDriver(); // 드라이버 하차
+                            mountManager.dismountRider(player); // 혹시 모를 승객 하차
+                        }
+                    }
+                } catch (Exception ignored) {}
+            }
+        }
+
+        PetData data = getPetData(player);
+        if (data != null) {
+            plugin.getLocaleManager().sendMessage(player, "pet-unmounted", data.getPetName());
+        }
+    }
+
+    private void restorePetState(Player player) {
+        PetEntity petEntity = activePets.get(player.getUniqueId());
+        if (petEntity != null && petEntity.getUniqueId() != null) {
+            Entity entity = Bukkit.getEntity(petEntity.getUniqueId());
+            if (entity != null) {
+                entity.teleport(player.getLocation());
+                enablePetPhysics(entity);
+            }
+        }
+    }
+
+    @EventHandler
+    public void onDismount(EntityDismountEvent event) {
+        if (event.getEntity() instanceof Player player) {
+            if (activeProxyMounts.containsKey(player.getUniqueId())) {
+                Horse mount = activeProxyMounts.get(player.getUniqueId());
+                if (event.getDismounted().equals(mount)) {
+                    Bukkit.getScheduler().runTask(plugin, () -> dismount(player));
+                }
+            }
+            else if (activeModelEngineMounts.containsKey(player.getUniqueId())) {
+                Bukkit.getScheduler().runTask(plugin, () -> dismount(player));
+            }
+        }
+    }
+
+    // =================================================================
+    // [3] 동기화 태스크 (Proxy 사용 시에만 작동)
+    // =================================================================
+
+    private void startSyncTask() {
+        new BukkitRunnable() {
+            @Override
+            public void run() {
+                tickCounter++;
+                for (Map.Entry<UUID, PetEntity> entry : activePets.entrySet()) {
+                    Player p = Bukkit.getPlayer(entry.getKey());
+                    PetEntity petEntity = entry.getValue();
+
+                    if (p == null || !p.isOnline() || petEntity == null || petEntity.getUniqueId() == null) continue;
+
+                    Entity realPet = Bukkit.getEntity(petEntity.getUniqueId());
+                    if (realPet == null || !realPet.isValid()) continue;
+
+                    // ModelEngine Native 탑승 중이면 동기화 로직 패스 (ModelEngine이 알아서 함)
+                    if (activeModelEngineMounts.containsKey(p.getUniqueId())) {
+                        continue;
+                    }
+
+                    // Proxy(투명 말) 탑승 중
+                    Horse dummyMount = activeProxyMounts.get(p.getUniqueId());
+                    if (dummyMount != null && dummyMount.isValid()) {
+                        Location targetLoc = dummyMount.getLocation();
+                        float yaw = targetLoc.getYaw();
+
+                        if (realPet instanceof LivingEntity living) {
+                            living.setRotation(yaw, 0);
+                        }
+                        realPet.teleport(targetLoc);
+                        disablePetPhysics(realPet);
+                    } else {
+                        // 탑승 아님: 잔여 정리 및 일반 AI
+                        if (activeProxyMounts.containsKey(p.getUniqueId())) {
+                            activeProxyMounts.remove(p.getUniqueId());
+                            enablePetPhysics(realPet);
+                        }
+                        handleNormalAI(p, petEntity, realPet);
+                    }
+                }
+                if (tickCounter % 20 == 0) checkAutoRespawn();
+            }
+        }.runTaskTimer(plugin, 1L, 1L);
+    }
+
+    // =================================================================
+    // Utility Methods
+    // =================================================================
+
+    private PetData findPetData(Entity entity) {
+        if (entityToData.containsKey(entity.getUniqueId())) {
+            return entityToData.get(entity.getUniqueId());
+        }
+        if (Bukkit.getPluginManager().isPluginEnabled("ModelEngine")) {
+            try {
+                ModeledEntity model = ModelEngineAPI.getModeledEntity(entity.getUniqueId());
+                if (model != null) {
+                    Object base = model.getBase().getOriginal();
+                    if (base instanceof Entity) {
+                        return entityToData.get(((Entity) base).getUniqueId());
+                    }
+                }
+            } catch (Exception ignored) {}
+        }
+        return null;
+    }
+
+    private void disablePetPhysics(Entity entity) {
+        if (entity instanceof Mob mob) { mob.setAware(false); mob.setTarget(null); }
+        if (entity instanceof LivingEntity living) living.setCollidable(false);
+    }
+
+    private void enablePetPhysics(Entity entity) {
+        if (entity instanceof Mob mob) mob.setAware(true);
+        if (entity instanceof LivingEntity living) living.setCollidable(true);
+    }
+
+    private void handleNormalAI(Player p, PetEntity petEntity, Entity realPet) {
+        Location petLoc = realPet.getLocation();
+        Location ownerLoc = p.getLocation();
+        if (realPet instanceof LivingEntity living && !living.isCollidable()) enablePetPhysics(realPet);
+        if (petLoc == null || ownerLoc == null || !petLoc.getWorld().equals(ownerLoc.getWorld())) {
+            realPet.teleport(ownerLoc);
+            return;
+        }
+        double dist = petLoc.distance(ownerLoc);
+        if (dist > 20) realPet.teleport(ownerLoc);
+        else if (dist > 3) moveWithPaperAPI(petEntity, ownerLoc);
+
+        if (tickCounter % 5 == 0 && realPet instanceof LivingEntity) {
+            if (petEntity.getUniqueId() == null) return;
+            PetData data = entityToData.get(petEntity.getUniqueId());
+            if (data != null && data.getAiMode() == PetAiMode.AGGRESSIVE) scanTargets(petEntity);
+            else clearTarget(petEntity);
+        }
+    }
+
+    public void teleportPetToOwner(Player player) {
+        PetEntity pet = activePets.get(player.getUniqueId());
+        if (pet != null && pet.getUniqueId() != null && pet.isSpawned()) {
+            pet.teleport(player.getLocation());
+        }
+    }
+
+    public void addExp(Player player, PetData data, double amount) {
+        if (data == null) return;
+        PetDefinition def = plugin.getPetDefinitionManager().getDefinition(data.getPetId());
+        if (def == null) return;
+        data.setCurrentExp(data.getCurrentExp() + amount);
+        plugin.getLocaleManager().sendMessage(player, "exp-gain", (int)amount);
+        double req = StatCalculator.getRequiredExp(def, data.getLevel());
+        while (data.getCurrentExp() >= req && data.getLevel() < def.maxLevel) {
+            data.setCurrentExp(data.getCurrentExp() - req);
+            data.setLevel(data.getLevel() + 1);
+            data.setAvailablePoints(data.getAvailablePoints() + def.pointsPerLevel);
+            req = StatCalculator.getRequiredExp(def, data.getLevel());
+            plugin.getLocaleManager().sendMessage(player, "level-up", data.getPetName(), data.getLevel());
+            updateStats(player, data);
+        }
+    }
 
     public void executePetCommand(Player player, String commandAlias) {
         PetData data = getActivePetData(player);
@@ -110,115 +406,77 @@ public class PetController {
             plugin.getLocaleManager().sendMessage(player, "command-pet-not-spawned");
             return;
         }
-
         PetDefinition def = plugin.getPetDefinitionManager().getDefinition(data.getPetId());
         CommandDefinition cmdDef = def.customCommands.get(commandAlias);
-
-        if (cmdDef == null) {
-            plugin.getLocaleManager().sendMessage(player, "command-unknown");
-            return;
-        }
-
-        // AI 모드 요구사항 체크
-        if (data.getAiMode() != cmdDef.modeRequired) {
-            String modeName = plugin.getLocaleManager().getMessage(player.getLocale(), cmdDef.modeRequired.getNameKey());
-            plugin.getLocaleManager().sendMessage(player, "command-skill-mode-error", modeName);
-            return;
-        }
+        if (cmdDef == null || data.getAiMode() != cmdDef.modeRequired) return;
 
         PetEntity entity = getPetEntity(player);
         if (entity == null) return;
-
-        // 명령어 치환 (%player%, %petname%)
-        String replacedCmd = cmdDef.action
-                .replace("%player%", player.getName())
-                .replace("%petname%", data.getPetName())
-                .replace("%petid%", data.getPetId());
-
-        if (replacedCmd.startsWith("signal:")) {
-            String signal = replacedCmd.replace("signal:", "").trim();
-            entity.signal(signal);
-            plugin.getLocaleManager().sendMessage(player, "command-skill-cast", signal);
-        } else if (replacedCmd.startsWith("console:")) {
-            String cmd = replacedCmd.replace("console:", "").trim();
-            Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd);
-            plugin.getLocaleManager().sendMessage(player, "command-skill-console");
-        } else if (replacedCmd.startsWith("player:")) {
-            String cmd = replacedCmd.replace("player:", "").trim();
-            player.performCommand(cmd);
-            plugin.getLocaleManager().sendMessage(player, "command-skill-player");
-        }
+        String action = cmdDef.action.replace("%player%", player.getName()).replace("%petname%", data.getPetName()).replace("%petid%", data.getPetId());
+        if (action.startsWith("signal:")) entity.signal(action.replace("signal:", "").trim());
+        else if (action.startsWith("console:")) Bukkit.dispatchCommand(Bukkit.getConsoleSender(), action.replace("console:", "").trim());
+        else if (action.startsWith("player:")) player.performCommand(action.replace("player:", "").trim());
     }
 
-    // =================================================================
-    // Teleport & World Switching Logic
-    // =================================================================
-
-    /**
-     * 같은 월드 내에서 펫이 멀어졌을 때 강제로 소환합니다.
-     */
-    public void teleportPetToOwner(Player player) {
-        PetEntity pet = activePets.get(player.getUniqueId());
-        if (pet != null && pet.isSpawned()) {
-            pet.teleport(player.getLocation());
-        }
+    public void updateStats(Player player, PetData data) {
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (data == null) return;
+            PetEntity entity = activePets.get(player.getUniqueId());
+            if (entity != null) entity.applyStats(getFinalStat(data, "HEALTH"), getFinalStat(data, "DAMAGE"), getFinalStat(data, "SPEED"));
+        });
     }
 
-    /**
-     * 월드 이동 시 호출됩니다.
-     * 기존 펫을 '완전히 삭제'하고, 새 월드에 '재소환'하여 ModelEngine/MythicMobs 버그를 방지합니다.
-     */
-    public void switchWorld(Player player, PetData data) {
-        // 1. 기존 펫 즉시 제거 (소환 해제 메시지 없음)
-        PetEntity oldEntity = activePets.remove(player.getUniqueId());
-        if (oldEntity != null) {
-            if (oldEntity.getUniqueId() != null) entityToData.remove(oldEntity.getUniqueId());
-            oldEntity.remove(); // 엔티티 증발
-        }
-
-        // 2. 데이터 상태는 '소환됨' 유지 (재소환을 위해)
-        data.setSpawned(true);
-
-        // 3. 15틱(약 0.75초) 후 새 월드에서 재소환 시도
-        // 딜레이를 주는 이유: 플레이어의 월드 로딩이 완전히 끝난 후 소환해야 안전함
-        Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            if (!player.isOnline()) return;
-
-            // 플레이어 주변 청크 로드 확인
-            Location spawnLoc = player.getLocation();
-            if (!spawnLoc.getChunk().isLoaded()) spawnLoc.getChunk().load(true);
-
-            // 펫 소환 (메시지 없이)
-            if (data.isSpawned()) {
-                spawnPetInternal(player, data, false);
+    private void moveWithPaperAPI(PetEntity petEntity, Location target) {
+        if (petEntity.getUniqueId() == null) return;
+        Entity entity = Bukkit.getEntity(petEntity.getUniqueId());
+        if (entity instanceof Mob mob && mob.getTarget() == null) mob.getPathfinder().moveTo(target, 1.2);
+    }
+    private void clearTarget(PetEntity petEntity) {
+        if (petEntity.getUniqueId() == null) return;
+        Entity entity = Bukkit.getEntity(petEntity.getUniqueId());
+        if (entity instanceof Mob mob) mob.setTarget(null);
+    }
+    private void scanTargets(PetEntity pet) {
+        if (pet.getUniqueId() == null) return;
+        Location loc = pet.getLocation();
+        if (loc == null || loc.getWorld() == null) return;
+        PetData petData = entityToData.get(pet.getUniqueId());
+        if (petData == null) return;
+        Player owner = Bukkit.getPlayer(petData.getOwnerUuid());
+        for (Entity e : loc.getWorld().getNearbyEntities(loc, 10, 4, 10)) {
+            if (e instanceof Monster && !e.isDead() && (owner == null || !e.getUniqueId().equals(owner.getUniqueId()))) {
+                pet.setTarget((LivingEntity) e);
+                return;
             }
-        }, 15L);
+        }
+    }
+    private void checkAutoRespawn() {
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            for (PetData d : plugin.getPetStorageManager().getPets(p.getUniqueId())) {
+                if (d.isDead() && System.currentTimeMillis() >= d.getDeathTime()) {
+                    d.setDeathTime(0);
+                    PetDefinition def = plugin.getPetDefinitionManager().getDefinition(d.getPetId());
+                    if (def != null && def.autoRespawn && !activePets.containsKey(p.getUniqueId())) spawnPet(p, d);
+                }
+            }
+        }
     }
 
-    // =================================================================
-    // Spawn & Despawn Logic
-    // =================================================================
-
-    public void spawnPet(Player player, PetData data) {
-        spawnPetInternal(player, data, true);
+    public void setEditingPet(Player p, PetData d) { editingPets.put(p.getUniqueId(), d); }
+    public PetData getEditingPet(Player p) { return editingPets.get(p.getUniqueId()); }
+    private PetData getPetData(Player p) { return plugin.getPetStorageManager().getPets(p.getUniqueId()).stream().filter(PetData::isSpawned).findFirst().orElse(null); }
+    public PetData getActivePetData(Player p) {
+        PetEntity e = activePets.get(p.getUniqueId());
+        return (e != null && e.getUniqueId() != null) ? entityToData.get(e.getUniqueId()) : getPetData(p);
     }
+    public PetData getPetDataByEntity(UUID u) { return (u == null) ? null : entityToData.get(u); }
+    public PetEntity getPetEntity(Player p) { return activePets.get(p.getUniqueId()); }
 
-    private void spawnPetInternal(Player player, PetData data, boolean showMessage) {
+    public void spawnPet(Player player, PetData data) { spawnPetInternal(player, data, true); }
+    private void spawnPetInternal(Player player, PetData data, boolean show) {
         Bukkit.getScheduler().runTask(plugin, () -> {
             try {
-                if (data == null) return;
-
-                // 부활 쿨타임 체크
-                if (data.isDead()) {
-                    long left = (data.getDeathTime() - System.currentTimeMillis()) / 1000;
-                    if (left > 0) {
-                        if (showMessage) plugin.getLocaleManager().sendMessage(player, "pet-cannot-spawn-dead", data.getPetName(), left);
-                        return;
-                    }
-                    data.setDeathTime(0);
-                }
-
-                // 이미 소환된 펫이 있다면 정리
+                if (data == null || data.isDead()) return;
                 if (activePets.containsKey(player.getUniqueId())) {
                     despawnPetInternal(player, false);
                 }
@@ -227,291 +485,98 @@ public class PetController {
                 if (def == null) return;
 
                 Location loc = player.getLocation();
-                if (!loc.getChunk().isLoaded()) {
-                    loc.getChunk().load(true);
-                }
-
-                // 펫 엔티티 생성
                 PetEntity entity = PetFactory.createPet(player, def);
 
                 if (entity != null) {
                     entity.spawn(loc);
-
                     activePets.put(player.getUniqueId(), entity);
 
-                    // UUID 등록 (비동기 생성 등으로 즉시 UUID가 없을 경우 대비)
                     if (entity.getUniqueId() != null) {
                         entityToData.put(entity.getUniqueId(), data);
                     } else {
                         Bukkit.getScheduler().runTaskLater(plugin, () -> {
                             if (entity.getUniqueId() != null) entityToData.put(entity.getUniqueId(), data);
-                        }, 5L);
+                        }, 2L);
                     }
 
                     data.setSpawned(true);
                     updateStats(player, data);
-
-                    if (showMessage) {
-                        plugin.getLocaleManager().sendMessage(player, "pet-spawned", data.getPetName());
-                    }
-                } else {
-                    data.setSpawned(false);
+                    if (show) plugin.getLocaleManager().sendMessage(player, "pet-spawned", data.getPetName());
                 }
-            } catch (Exception e) {
-                if (data != null) data.setSpawned(false);
-                e.printStackTrace();
-            }
+            } catch (Exception e) { e.printStackTrace(); }
         });
     }
 
-    public void despawnPet(Player player) {
-        despawnPetInternal(player, true);
-    }
-
-    private void despawnPetInternal(Player player, boolean showMessage) {
+    public void despawnPet(Player player) { despawnPetInternal(player, true); }
+    private void despawnPetInternal(Player player, boolean show) {
+        dismount(player); // 하차 먼저
         Bukkit.getScheduler().runTask(plugin, () -> {
             PetEntity entity = activePets.remove(player.getUniqueId());
             if (entity != null) {
                 if (entity.getUniqueId() != null) entityToData.remove(entity.getUniqueId());
                 entity.remove();
-
                 PetData data = getPetData(player);
-                String name = (data != null) ? data.getPetName() : "Pet";
-
                 if (data != null) data.setSpawned(false);
-
-                if (showMessage) {
-                    plugin.getLocaleManager().sendMessage(player, "pet-despawned", name);
-                }
+                if (show) plugin.getLocaleManager().sendMessage(player, "pet-despawned", (data != null ? data.getPetName() : "Pet"));
             }
         });
     }
 
-    /**
-     * [중요] 플러그인 비활성화(onDisable) 시 호출됩니다.
-     * 이때는 스케줄러(runTask)를 사용할 수 없으므로, 즉시 동기(Synchronous) 방식으로 처리합니다.
-     */
     public void despawnAllPets() {
-        for (PetEntity pet : activePets.values()) {
-            try {
-                pet.remove(); // 엔티티 즉시 삭제
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        }
+        for (Horse h : activeProxyMounts.values()) if(h != null) h.remove();
+        activeProxyMounts.clear();
+        for (PetEntity p : activePets.values()) try { p.remove(); } catch (Exception ignored) {}
         activePets.clear();
         entityToData.clear();
-
-        // 모든 온라인 플레이어의 데이터 상태를 '소환 해제'로 변경
-        for (Player p : Bukkit.getOnlinePlayers()) {
-            PetData data = getPetData(p);
-            if (data != null) {
-                data.setSpawned(false);
-            }
-        }
+        activeModelEngineMounts.clear();
     }
 
-    // =================================================================
-    // Stats & Growth
-    // =================================================================
+    public void switchWorld(Player player, PetData data) {
+        despawnPetInternal(player, false);
+        data.setSpawned(true);
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (player.isOnline() && data.isSpawned()) spawnPetInternal(player, data, false);
+        }, 15L);
+    }
 
-    public void addExp(Player player, PetData data, double amount) {
-        if (data == null) return;
+    private void registerMythicPlaceholders() {
+        if (!Bukkit.getPluginManager().isPluginEnabled("MythicMobs")) return;
+        if (MythicBukkit.inst() == null || MythicBukkit.inst().getPlaceholderManager() == null) return;
+        registerPlaceholder("pet.damagemodifier", "DAMAGE");
+        registerPlaceholder("pet.maxhealthmodifier", "HEALTH");
+        registerPlaceholder("pet.speedmodifier", "SPEED");
+        registerPlaceholder("pet.powermodifier", "POWER");
+    }
+
+    private void registerPlaceholder(String key, String type) {
+        MythicBukkit.inst().getPlaceholderManager().register(key, Placeholder.meta((meta, arg) -> {
+            if (meta.getCaster().getEntity() == null) return "0";
+            UUID uuid = meta.getCaster().getEntity().getBukkitEntity().getUniqueId();
+            PetData data = entityToData.get(uuid);
+            if (data == null) return "1";
+            return String.valueOf(getFinalStat(data, type));
+        }));
+    }
+
+    // [수정] public으로 변경하여 GUI에서 호출 가능하도록 함
+    public double getFinalStat(PetData data, String type) {
         PetDefinition def = plugin.getPetDefinitionManager().getDefinition(data.getPetId());
-        if (def == null) return;
+        if (def == null) return 0.0;
+        double value = 0.0;
+        if (type.equals("HEALTH")) value = StatCalculator.getMaxHealth(def, data);
+        else if (type.equals("DAMAGE")) value = StatCalculator.getDamage(def, data);
+        else if (type.equals("SPEED")) value = StatCalculator.getSpeed(def, data);
+        else if (type.equals("POWER")) value = (StatCalculator.getDamage(def, data) * 0.3) + (data.getLevel() * 1.5);
 
-        data.setCurrentExp(data.getCurrentExp() + amount);
-        plugin.getLocaleManager().sendMessage(player, "exp-gain", (int)amount);
-
-        double req = StatCalculator.getRequiredExp(def, data.getLevel());
-        while (data.getCurrentExp() >= req && data.getLevel() < def.maxLevel) {
-            data.setCurrentExp(data.getCurrentExp() - req);
-            data.setLevel(data.getLevel() + 1);
-
-            data.setAvailablePoints(data.getAvailablePoints() + def.pointsPerLevel);
-
-            req = StatCalculator.getRequiredExp(def, data.getLevel());
-            plugin.getLocaleManager().sendMessage(player, "level-up", data.getPetName(), data.getLevel());
-            updateStats(player, data);
-        }
-    }
-
-    public void updateStats(Player player, PetData data) {
-        Bukkit.getScheduler().runTask(plugin, () -> {
-            if (data == null) return;
-            PetEntity entity = activePets.get(player.getUniqueId());
-            if (entity == null) return;
-
-            double h = getFinalStat(data, "HEALTH");
-            double d = getFinalStat(data, "DAMAGE");
-            double s = getFinalStat(data, "SPEED");
-
-            entity.applyStats(h, d, s);
-        });
-    }
-
-    // =================================================================
-    // Core Task: AI, Movement, World Check
-    // =================================================================
-
-    private void startTask() {
-        new BukkitRunnable() {
-            @Override
-            public void run() {
-                tickCounter++;
-
-                for (Map.Entry<UUID, PetEntity> entry : activePets.entrySet()) {
-                    Player p = Bukkit.getPlayer(entry.getKey());
-                    PetEntity entity = entry.getValue();
-
-                    // 1. 플레이어 오프라인 처리
-                    if (p == null || !p.isOnline()) {
-                        despawnPetInternal(p, false);
-                        continue;
-                    }
-
-                    Location petLoc = entity.getLocation();
-                    Location ownerLoc = p.getLocation();
-
-                    // 위치 정보가 없으면 스킵
-                    if (petLoc == null || ownerLoc == null) continue;
-
-                    // 2. 월드가 다른 경우 -> 재소환 (switchWorld)
-                    if (!petLoc.getWorld().equals(ownerLoc.getWorld())) {
-                        PetData d = entityToData.get(entity.getUniqueId());
-                        // 데이터 연결이 끊긴 경우 activePets 기준으로 다시 찾음
-                        if (d == null) d = getActivePetData(p);
-
-                        if (d != null && d.isSpawned()) {
-                            switchWorld(p, d);
-                        }
-                        continue; // 이동 중에는 거리 계산 로직 스킵
-                    }
-
-                    // 3. 거리 계산 및 이동 로직
-                    double dist = petLoc.distance(ownerLoc);
-
-                    // 20칸 이상: 강제 텔레포트
-                    if (dist > 20) {
-                        entity.teleport(ownerLoc);
-                    }
-                    // 3칸 이상: 따라가기 (PaperAPI Pathfinding)
-                    else if (dist > 3) {
-                        moveWithPaperAPI(entity, ownerLoc);
-                    }
-
-                    // 4. AI 모드 제어 (우선순위 확보를 위해 주기적으로 호출)
-                    if (entity.getUniqueId() != null) {
-                        PetData data = entityToData.get(entity.getUniqueId());
-                        if (data != null) {
-                            if (data.getAiMode() == PetAiMode.AGGRESSIVE) {
-                                // 공격 모드: 5틱마다 타겟 스캔 (MythicMobs AI 오버라이드)
-                                if (tickCounter % 5 == 0) scanTargets(entity);
-                            } else {
-                                // 수동/방어 모드: 5틱마다 타겟 해제 (따라오기 집중)
-                                if (tickCounter % 5 == 0) clearTarget(entity);
-                            }
-                        }
-                    }
-                }
-
-                // 5. 자동 부활 체크 (1초마다)
-                if (tickCounter % 20 == 0) {
-                    checkAutoRespawn();
-                }
-            }
-        }.runTaskTimer(plugin, 1L, 5L); // 0.25초(5틱)마다 실행
-    }
-
-    private void moveWithPaperAPI(PetEntity petEntity, Location target) {
-        UUID uuid = petEntity.getUniqueId();
-        if (uuid == null) return;
-        Entity entity = Bukkit.getEntity(uuid);
-        if (entity instanceof Mob) {
-            Mob mob = (Mob) entity;
-            // 타겟이 없을 때만 주인 따라가기 수행
-            if (mob.getTarget() == null) {
-                mob.getPathfinder().moveTo(target, 1.2);
-            }
-        }
-    }
-
-    private void clearTarget(PetEntity petEntity) {
-        UUID uuid = petEntity.getUniqueId();
-        if (uuid != null) {
-            Entity entity = Bukkit.getEntity(uuid);
-            if (entity instanceof Mob) {
-                ((Mob) entity).setTarget(null);
-            }
-        }
-    }
-
-    private void scanTargets(PetEntity pet) {
-        Location loc = pet.getLocation();
-        if (loc == null || loc.getWorld() == null) return;
-
-        PetData petData = entityToData.get(pet.getUniqueId());
-        if (petData == null) return;
-        Player owner = Bukkit.getPlayer(petData.getOwnerUuid());
-
-        // 반경 10칸 내의 몬스터 탐색
-        for (Entity e : loc.getWorld().getNearbyEntities(loc, 10, 4, 10)) {
-            // 몬스터이고, 죽지 않았으며, 주인이 아닌 경우
-            if (e instanceof Monster && !e.isDead() && (owner == null || !e.getUniqueId().equals(owner.getUniqueId()))) {
-                pet.setTarget((LivingEntity) e);
-                return; // 한 마리 찾으면 즉시 타겟 설정 후 종료
-            }
-        }
-    }
-
-    private void checkAutoRespawn() {
-        for (Player p : Bukkit.getOnlinePlayers()) {
-            for (PetData d : plugin.getPetStorageManager().getPets(p.getUniqueId())) {
-                if (d.isDead() && System.currentTimeMillis() >= d.getDeathTime()) {
-                    d.setDeathTime(0);
-                    plugin.getLocaleManager().sendMessage(p, "pet-revived", d.getPetName());
-
-                    PetDefinition def = plugin.getPetDefinitionManager().getDefinition(d.getPetId());
-                    // 자동 부활 설정이 켜져 있고, 현재 소환된 펫이 없다면 소환
-                    if (def != null && def.autoRespawn && !activePets.containsKey(p.getUniqueId())) {
-                        spawnPet(p, d);
-                        plugin.getLocaleManager().sendMessage(p, "pet-auto-respawned", d.getPetName());
-                    }
+        if (data.getEquipment() != null) {
+            for (ItemStack i : data.getEquipment().values()) {
+                if (i != null) {
+                    if (type.equals("HEALTH")) value += PetStatHelper.getMaxHealth(i);
+                    else if (type.equals("DAMAGE")) value += PetStatHelper.getAttackDamage(i);
+                    else if (type.equals("SPEED")) value += PetStatHelper.getMovementSpeed(i);
                 }
             }
         }
-    }
-
-    // =================================================================
-    // Getters & Setters
-    // =================================================================
-
-    private PetData getPetData(Player p) {
-        return plugin.getPetStorageManager().getPets(p.getUniqueId()).stream()
-                .filter(PetData::isSpawned)
-                .findFirst()
-                .orElse(null);
-    }
-
-    public PetData getActivePetData(Player p) {
-        PetEntity e = activePets.get(p.getUniqueId());
-        if (e != null && e.getUniqueId() != null) return entityToData.get(e.getUniqueId());
-        return getPetData(p);
-    }
-
-    public PetData getPetDataByEntity(UUID u) {
-        return (u == null) ? null : entityToData.get(u);
-    }
-
-    public PetEntity getPetEntity(Player p) {
-        return activePets.get(p.getUniqueId());
-    }
-
-    public void setEditingPet(Player p, PetData d) {
-        editingPets.put(p.getUniqueId(), d);
-    }
-
-    public PetData getEditingPet(Player p) {
-        return editingPets.get(p.getUniqueId());
+        return value;
     }
 }

@@ -54,10 +54,10 @@ public class LocaleManager {
         YamlConfiguration config = loadedLocales.get(locale.toLowerCase());
         if (config == null) config = loadedLocales.get(defaultLocale);
 
-        String prefix = (config != null) ? config.getString("prefix", "") : "";
+        // [수정됨] prefix 가져오는 부분 및 결합 로직 제거
         String msg = (config != null) ? config.getString(key, key) : key;
 
-        return ChatColor.translateAlternateColorCodes('&', prefix + msg);
+        return ChatColor.translateAlternateColorCodes('&', msg);
     }
 
     public List<String> getMessageList(String locale, String key) {

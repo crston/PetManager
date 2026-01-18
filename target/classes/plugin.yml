@@ -1,5 +1,5 @@
 name: PetManager
-version: 2.0
+version: 3.0
 main: com.gmail.bobason01.petmanager.PetManager
 api-version: 1.18
 author: crston

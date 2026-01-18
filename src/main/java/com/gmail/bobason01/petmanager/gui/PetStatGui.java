@@ -33,17 +33,36 @@ public class PetStatGui implements Listener {
         PetDefinition def = plugin.getPetDefinitionManager().getDefinition(data.getPetId());
         if (def == null) return;
 
-        inv.setItem(4, createItem(player, Material.BOOK, "stat-points-name", "stat-points-lore", String.valueOf(data.getAvailablePoints())));
+        // [수정] 최종 스탯 계산 (소수점 포맷팅)
+        double finalHealth = plugin.getPetController().getFinalStat(data, "HEALTH");
+        double finalDamage = plugin.getPetController().getFinalStat(data, "DAMAGE");
+        double finalSpeed = plugin.getPetController().getFinalStat(data, "SPEED");
 
+        String strHealth = String.format("%.1f", finalHealth);
+        String strDamage = String.format("%.1f", finalDamage);
+        String strSpeed = String.format("%.2f", finalSpeed);
+
+        // 중앙: 남은 포인트
+        inv.setItem(4, createItem(player, Material.BOOK, "stat-points-name", "stat-points-lore",
+                String.valueOf(data.getAvailablePoints())));
+
+        // [수정] 인자 순서: {0}=투자포인트, {1}=포인트당증가량, {2}=최종합계
         inv.setItem(11, createItem(player, Material.APPLE, "stat-health-name", "stat-health-lore",
-                String.valueOf(data.getStatHealth()), String.valueOf(def.perPointHealth)));
+                String.valueOf(data.getStatHealth()),
+                String.valueOf(def.perPointHealth),
+                strHealth));
 
         inv.setItem(13, createItem(player, Material.IRON_SWORD, "stat-damage-name", "stat-damage-lore",
-                String.valueOf(data.getStatDamage()), String.valueOf(def.perPointDamage)));
+                String.valueOf(data.getStatDamage()),
+                String.valueOf(def.perPointDamage),
+                strDamage));
 
         inv.setItem(15, createItem(player, Material.FEATHER, "stat-speed-name", "stat-speed-lore",
-                String.valueOf(data.getStatSpeed()), String.valueOf(def.perPointSpeed)));
+                String.valueOf(data.getStatSpeed()),
+                String.valueOf(def.perPointSpeed),
+                strSpeed));
 
+        // 배경 채우기
         ItemStack filler = new ItemStack(Material.GRAY_STAINED_GLASS_PANE);
         ItemMeta meta = filler.getItemMeta();
         meta.setDisplayName("§7");
@@ -74,7 +93,7 @@ public class PetStatGui implements Listener {
         return item;
     }
 
-    // [추가] 드래그 금지
+    // 드래그 금지
     @EventHandler
     public void onDrag(InventoryDragEvent event) {
         if (ChatColor.stripColor(event.getView().getTitle()).startsWith(ChatColor.stripColor(plugin.getLocaleManager().getMessage("ko_kr", "gui-title-stat").split(":")[0]))) {
@@ -86,9 +105,7 @@ public class PetStatGui implements Listener {
     public void onClick(InventoryClickEvent event) {
         if (!ChatColor.stripColor(event.getView().getTitle()).startsWith(ChatColor.stripColor(plugin.getLocaleManager().getMessage("ko_kr", "gui-title-stat").split(":")[0]))) return;
 
-        // [핵심] 이벤트 취소 (아이템 빼기 방지)
         event.setCancelled(true);
-
         if (event.getCurrentItem() == null || !event.isLeftClick()) return;
         if (event.getClickedInventory() != event.getView().getTopInventory()) return; // 상단 인벤토리만 처리
 
