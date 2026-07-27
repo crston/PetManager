@@ -17,7 +17,6 @@ import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 public class MainMenuGui implements Listener {
 
@@ -36,7 +35,9 @@ public class MainMenuGui implements Listener {
         int size = plugin.getConfig().getInt("gui.main.size", 27);
         String title = plugin.getLocaleManager().getMessage(player.getLocale(), "gui-title-main");
 
-        Inventory inv = Bukkit.createInventory(null, size, title);
+        GuiHolder holder = new GuiHolder(GuiHolder.Type.MAIN);
+        Inventory inv = Bukkit.createInventory(holder, size, title);
+        holder.setInventory(inv);
 
         for (int i = 0; i < pets.size(); i++) {
             if (i >= size) break;
@@ -46,20 +47,19 @@ public class MainMenuGui implements Listener {
 
             ItemStack item = new ItemStack(def.iconMaterial != null ? def.iconMaterial : Material.PAPER);
             ItemMeta meta = item.getItemMeta();
+            if (meta == null) continue;
 
             meta.setDisplayName(ChatColor.translateAlternateColorCodes('&', "&a" + pet.getPetName()));
-            if (def.iconCustomModelData > 0) {
-                meta.setCustomModelData(def.iconCustomModelData);
-            }
+            if (def.iconCustomModelData > 0) meta.setCustomModelData(def.iconCustomModelData);
 
             List<String> lore = new ArrayList<>();
-            if (def.iconLore != null && !def.iconLore.isEmpty()) {
-                lore.addAll(def.iconLore.stream().map(s -> ChatColor.translateAlternateColorCodes('&', s)).collect(Collectors.toList()));
-                lore.add("");
+            if (def.iconLore != null) {
+                for (String s : def.iconLore) lore.add(ChatColor.translateAlternateColorCodes('&', s));
+                if (!def.iconLore.isEmpty()) lore.add("");
             }
             lore.add(plugin.getLocaleManager().getMessage(player.getLocale(), "gui-lore-level")
                     .replace("{0}", String.valueOf(pet.getLevel()))
-                    .replace("{1}", String.valueOf((int)pet.getCurrentExp())));
+                    .replace("{1}", String.valueOf((int) pet.getCurrentExp())));
             if (pet.getAvailablePoints() > 0) {
                 lore.add(plugin.getLocaleManager().getMessage(player.getLocale(), "gui-lore-points")
                         .replace("{0}", String.valueOf(pet.getAvailablePoints())));
@@ -67,25 +67,22 @@ public class MainMenuGui implements Listener {
             lore.add("");
             lore.add(plugin.getLocaleManager().getMessage(player.getLocale(), "gui-lore-status")
                     .replace("{0}", getStatusString(player, pet)));
-
-            String aiModeName = plugin.getLocaleManager().getMessage(player.getLocale(), pet.getAiMode().getNameKey());
             lore.add(plugin.getLocaleManager().getMessage(player.getLocale(), "gui-lore-ai")
-                    .replace("{0}", aiModeName));
+                    .replace("{0}", plugin.getLocaleManager().getMessage(player.getLocale(), pet.getAiMode().getNameKey())));
             lore.add("");
 
             if (pet.isOnExpedition()) {
                 long left = pet.getExpeditionEndTime() - System.currentTimeMillis();
-                if (left <= 0) {
-                    lore.add(plugin.getLocaleManager().getMessage(player.getLocale(), "gui-lore-expedition-done"));
-                } else {
+                if (left <= 0) lore.add(plugin.getLocaleManager().getMessage(player.getLocale(), "gui-lore-expedition-done"));
+                else {
                     lore.add(plugin.getLocaleManager().getMessage(player.getLocale(), "gui-lore-expedition-ing")
-                            .replace("{0}", String.valueOf(left/60000)));
+                            .replace("{0}", String.valueOf(left / 60000)));
                     lore.add(plugin.getLocaleManager().getMessage(player.getLocale(), "gui-lore-expedition-cancel"));
                 }
             } else if (pet.isDead()) {
-                long left = pet.getDeathTime() - System.currentTimeMillis() / 1000;
+                long leftSec = Math.max(0, (pet.getDeathTime() - System.currentTimeMillis()) / 1000L);
                 lore.add(plugin.getLocaleManager().getMessage(player.getLocale(), "gui-lore-dead-timer")
-                        .replace("{0}", String.valueOf(Math.max(0, left))));
+                        .replace("{0}", String.valueOf(leftSec)));
             } else if (pet.isSpawned()) {
                 lore.add(plugin.getLocaleManager().getMessage(player.getLocale(), "gui-lore-click-despawn"));
             } else {
@@ -95,7 +92,6 @@ public class MainMenuGui implements Listener {
             if (!pet.isOnExpedition()) {
                 lore.add(plugin.getLocaleManager().getMessage(player.getLocale(), "gui-lore-click-expedition"));
             }
-
             lore.add("");
             lore.add(plugin.getLocaleManager().getMessage(player.getLocale(), "gui-lore-guide-stat"));
             lore.add(plugin.getLocaleManager().getMessage(player.getLocale(), "gui-lore-guide-menu"));
@@ -115,19 +111,16 @@ public class MainMenuGui implements Listener {
         return plugin.getLocaleManager().getMessage(locale, "gui-status-standby");
     }
 
-    // [추가] 드래그 금지
     @EventHandler
     public void onDrag(InventoryDragEvent event) {
-        if (ChatColor.stripColor(event.getView().getTitle()).equals(ChatColor.stripColor(plugin.getLocaleManager().getMessage("ko_kr", "gui-title-main")))) {
+        if (GuiHolder.isType(event.getInventory().getHolder(), GuiHolder.Type.MAIN)) {
             event.setCancelled(true);
         }
     }
 
     @EventHandler
     public void onClick(InventoryClickEvent event) {
-        if (!ChatColor.stripColor(event.getView().getTitle()).equals(ChatColor.stripColor(plugin.getLocaleManager().getMessage("ko_kr", "gui-title-main")))) return;
-
-        // [핵심] 이벤트 취소
+        if (!GuiHolder.isType(event.getView().getTopInventory().getHolder(), GuiHolder.Type.MAIN)) return;
         event.setCancelled(true);
         if (event.getCurrentItem() == null) return;
         if (event.getClickedInventory() != event.getView().getTopInventory()) return;
@@ -135,37 +128,30 @@ public class MainMenuGui implements Listener {
         Player player = (Player) event.getWhoClicked();
         int slot = event.getSlot();
         List<PetData> pets = plugin.getPetStorageManager().getPets(player.getUniqueId());
+        if (slot < 0 || slot >= pets.size()) return;
+        PetData pet = pets.get(slot);
 
-        if (slot >= 0 && slot < pets.size()) {
-            PetData pet = pets.get(slot);
+        if (event.isShiftClick()) {
+            if (pet.isDead() || pet.isOnExpedition()) return;
+            if (event.isLeftClick()) new PetStatGui(plugin).open(player, pet);
+            else if (event.isRightClick()) new PetMenuGui(plugin).open(player, pet);
+            return;
+        }
 
-            if (event.isShiftClick()) {
-                if (pet.isDead() || pet.isOnExpedition()) return;
-                if (event.isLeftClick()) {
-                    new PetStatGui(plugin).open(player, pet);
-                } else if (event.isRightClick()) {
-                    new PetMenuGui(plugin).open(player, pet);
-                }
-            } else {
-                if (event.isLeftClick()) {
-                    if (pet.isOnExpedition() || pet.isDead()) return;
-                    if (pet.isSpawned()) plugin.getPetController().despawnPet(player);
-                    else plugin.getPetController().spawnPet(player, pet);
-                    player.closeInventory();
-                } else if (event.isRightClick()) {
-                    if (pet.isOnExpedition()) {
-                        long left = pet.getExpeditionEndTime() - System.currentTimeMillis();
-                        if (left > 0) {
-                            plugin.getExpeditionManager().cancelExpedition(player, pet);
-                        } else {
-                            plugin.getExpeditionManager().claimReward(player, pet);
-                        }
-                        open(player);
-                    } else if (!pet.isDead()) {
-                        plugin.getExpeditionManager().sendExpedition(player, pet);
-                        player.closeInventory();
-                    }
-                }
+        if (event.isLeftClick()) {
+            if (pet.isOnExpedition() || pet.isDead()) return;
+            if (pet.isSpawned()) plugin.getPetController().despawnPet(player);
+            else plugin.getPetController().spawnPet(player, pet);
+            player.closeInventory();
+        } else if (event.isRightClick()) {
+            if (pet.isOnExpedition()) {
+                long left = pet.getExpeditionEndTime() - System.currentTimeMillis();
+                if (left > 0) plugin.getExpeditionManager().cancelExpedition(player, pet);
+                else plugin.getExpeditionManager().claimReward(player, pet);
+                open(player);
+            } else if (!pet.isDead()) {
+                plugin.getExpeditionManager().sendExpedition(player, pet);
+                player.closeInventory();
             }
         }
     }

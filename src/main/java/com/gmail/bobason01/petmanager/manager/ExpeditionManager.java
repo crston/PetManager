@@ -29,7 +29,7 @@ public class ExpeditionManager {
 
         long timeSeconds = plugin.getConfig().getLong("gameplay.expedition.default-time", 300);
         data.setExpeditionEndTime(System.currentTimeMillis() + (timeSeconds * 1000));
-        plugin.getPetStorageManager().saveAllData();
+        plugin.getPetStorageManager().saveUserData(player.getUniqueId());
 
         plugin.getLocaleManager().sendMessage(player, "expedition-start", data.getPetName(), timeSeconds / 60);
         player.playSound(player.getLocation(), Sound.ENTITY_HORSE_GALLOP, 1f, 1f);
@@ -39,7 +39,7 @@ public class ExpeditionManager {
         if (!data.isOnExpedition()) return;
 
         data.setExpeditionEndTime(0);
-        plugin.getPetStorageManager().saveAllData();
+        plugin.getPetStorageManager().saveUserData(player.getUniqueId());
 
         plugin.getLocaleManager().sendMessage(player, "expedition-cancel", data.getPetName());
         player.playSound(player.getLocation(), Sound.BLOCK_ANVIL_LAND, 1f, 1f);
@@ -62,7 +62,7 @@ public class ExpeditionManager {
         addItemToPet(data, reward);
 
         data.setExpeditionEndTime(0);
-        plugin.getPetStorageManager().saveAllData();
+        plugin.getPetStorageManager().saveUserData(player.getUniqueId());
         plugin.getLocaleManager().sendMessage(player, "expedition-finish", data.getPetName());
         player.playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
     }

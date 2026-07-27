@@ -4,7 +4,6 @@ import com.gmail.bobason01.petmanager.PetManager;
 import com.gmail.bobason01.petmanager.manager.PetDefinitionManager.PetDefinition;
 import com.gmail.bobason01.petmanager.model.PetData;
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
@@ -27,46 +26,37 @@ public class PetStatGui implements Listener {
     }
 
     public void open(Player player, PetData data) {
-        String title = plugin.getLocaleManager().getMessage(player.getLocale(), "gui-title-stat").replace("{0}", data.getPetName());
-        Inventory inv = Bukkit.createInventory(null, 27, title);
+        String title = plugin.getLocaleManager().getMessage(player.getLocale(), "gui-title-stat")
+                .replace("{0}", data.getPetName());
+        GuiHolder holder = new GuiHolder(GuiHolder.Type.STAT, data);
+        Inventory inv = Bukkit.createInventory(holder, 27, title);
+        holder.setInventory(inv);
 
         PetDefinition def = plugin.getPetDefinitionManager().getDefinition(data.getPetId());
         if (def == null) return;
 
-        // [수정] 최종 스탯 계산 (소수점 포맷팅)
         double finalHealth = plugin.getPetController().getFinalStat(data, "HEALTH");
         double finalDamage = plugin.getPetController().getFinalStat(data, "DAMAGE");
         double finalSpeed = plugin.getPetController().getFinalStat(data, "SPEED");
 
-        String strHealth = String.format("%.1f", finalHealth);
-        String strDamage = String.format("%.1f", finalDamage);
-        String strSpeed = String.format("%.2f", finalSpeed);
-
-        // 중앙: 남은 포인트
         inv.setItem(4, createItem(player, Material.BOOK, "stat-points-name", "stat-points-lore",
                 String.valueOf(data.getAvailablePoints())));
-
-        // [수정] 인자 순서: {0}=투자포인트, {1}=포인트당증가량, {2}=최종합계
         inv.setItem(11, createItem(player, Material.APPLE, "stat-health-name", "stat-health-lore",
-                String.valueOf(data.getStatHealth()),
-                String.valueOf(def.perPointHealth),
-                strHealth));
-
+                String.valueOf(data.getStatHealth()), String.valueOf(def.perPointHealth),
+                String.format("%.1f", finalHealth)));
         inv.setItem(13, createItem(player, Material.IRON_SWORD, "stat-damage-name", "stat-damage-lore",
-                String.valueOf(data.getStatDamage()),
-                String.valueOf(def.perPointDamage),
-                strDamage));
-
+                String.valueOf(data.getStatDamage()), String.valueOf(def.perPointDamage),
+                String.format("%.1f", finalDamage)));
         inv.setItem(15, createItem(player, Material.FEATHER, "stat-speed-name", "stat-speed-lore",
-                String.valueOf(data.getStatSpeed()),
-                String.valueOf(def.perPointSpeed),
-                strSpeed));
+                String.valueOf(data.getStatSpeed()), String.valueOf(def.perPointSpeed),
+                String.format("%.2f", finalSpeed)));
 
-        // 배경 채우기
         ItemStack filler = new ItemStack(Material.GRAY_STAINED_GLASS_PANE);
         ItemMeta meta = filler.getItemMeta();
-        meta.setDisplayName("§7");
-        filler.setItemMeta(meta);
+        if (meta != null) {
+            meta.setDisplayName("§7");
+            filler.setItemMeta(meta);
+        }
         for (int i = 0; i < 27; i++) if (inv.getItem(i) == null) inv.setItem(i, filler);
 
         plugin.getPetController().setEditingPet(player, data);
@@ -82,9 +72,7 @@ public class PetStatGui implements Listener {
             List<String> finalLore = new ArrayList<>();
             for (String line : rawLore) {
                 String processed = line;
-                for (int i = 0; i < args.length; i++) {
-                    processed = processed.replace("{" + i + "}", args[i]);
-                }
+                for (int i = 0; i < args.length; i++) processed = processed.replace("{" + i + "}", args[i]);
                 finalLore.add(processed);
             }
             meta.setLore(finalLore);
@@ -93,25 +81,26 @@ public class PetStatGui implements Listener {
         return item;
     }
 
-    // 드래그 금지
     @EventHandler
     public void onDrag(InventoryDragEvent event) {
-        if (ChatColor.stripColor(event.getView().getTitle()).startsWith(ChatColor.stripColor(plugin.getLocaleManager().getMessage("ko_kr", "gui-title-stat").split(":")[0]))) {
-            event.setCancelled(true);
-        }
+        if (GuiHolder.isType(event.getInventory().getHolder(), GuiHolder.Type.STAT)) event.setCancelled(true);
     }
 
     @EventHandler
     public void onClick(InventoryClickEvent event) {
-        if (!ChatColor.stripColor(event.getView().getTitle()).startsWith(ChatColor.stripColor(plugin.getLocaleManager().getMessage("ko_kr", "gui-title-stat").split(":")[0]))) return;
-
+        if (!GuiHolder.isType(event.getView().getTopInventory().getHolder(), GuiHolder.Type.STAT)) return;
         event.setCancelled(true);
         if (event.getCurrentItem() == null || !event.isLeftClick()) return;
-        if (event.getClickedInventory() != event.getView().getTopInventory()) return; // 상단 인벤토리만 처리
+        if (event.getClickedInventory() != event.getView().getTopInventory()) return;
 
         Player player = (Player) event.getWhoClicked();
         PetData data = plugin.getPetController().getEditingPet(player);
-        if (data == null) { player.closeInventory(); return; }
+        if (data == null) {
+            player.closeInventory();
+            return;
+        }
+        PetDefinition def = plugin.getPetDefinitionManager().getDefinition(data.getPetId());
+        if (def == null) return;
 
         if (data.getAvailablePoints() <= 0) {
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
@@ -121,27 +110,36 @@ public class PetStatGui implements Listener {
 
         boolean updated = false;
         switch (event.getSlot()) {
-            case 11:
-                data.setStatHealth(data.getStatHealth() + 1);
-                updated = true;
-                break;
-            case 13:
-                data.setStatDamage(data.getStatDamage() + 1);
-                updated = true;
-                break;
-            case 15:
-                data.setStatSpeed(data.getStatSpeed() + 1);
-                updated = true;
-                break;
+            case 11 -> {
+                if (def.maxPointsHealth < 0 || data.getStatHealth() < def.maxPointsHealth) {
+                    data.setStatHealth(data.getStatHealth() + 1);
+                    updated = true;
+                }
+            }
+            case 13 -> {
+                if (def.maxPointsDamage < 0 || data.getStatDamage() < def.maxPointsDamage) {
+                    data.setStatDamage(data.getStatDamage() + 1);
+                    updated = true;
+                }
+            }
+            case 15 -> {
+                if (def.maxPointsSpeed < 0 || data.getStatSpeed() < def.maxPointsSpeed) {
+                    data.setStatSpeed(data.getStatSpeed() + 1);
+                    updated = true;
+                }
+            }
         }
 
         if (updated) {
             data.setAvailablePoints(data.getAvailablePoints() - 1);
             player.playSound(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1f);
-            plugin.getPetStorageManager().saveAllData();
+            plugin.getPetStorageManager().saveUserData(player.getUniqueId());
             plugin.getPetController().updateStats(player, data);
-            plugin.getLocaleManager().sendMessage(player, "stat-upgraded", event.getCurrentItem().getItemMeta().getDisplayName());
+            plugin.getLocaleManager().sendMessage(player, "stat-upgraded",
+                    event.getCurrentItem().getItemMeta().getDisplayName());
             open(player, data);
+        } else {
+            player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
         }
     }
 }

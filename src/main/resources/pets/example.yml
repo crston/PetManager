@@ -26,6 +26,8 @@ griffin:
   allowed-equipment:
     - "HEAD"
     - "CHEST"
+    - "LEGS"
+    - "FEET"
     - "NECKLACE"
     - "RING"
     - "ARTIFACT"

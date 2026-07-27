@@ -1,7 +1,6 @@
 package com.gmail.bobason01.petmanager.model;
 
 public enum PetAiMode {
-    PASSIVE("ai-mode-passive", "ai-desc-passive"),
     DEFENSIVE("ai-mode-defensive", "ai-desc-defensive"),
     AGGRESSIVE("ai-mode-aggressive", "ai-desc-aggressive");
 
@@ -18,5 +17,17 @@ public enum PetAiMode {
 
     public PetAiMode next() {
         return values()[(ordinal() + 1) % values().length];
+    }
+
+    /** Loads saved modes; legacy PASSIVE maps to DEFENSIVE. */
+    public static PetAiMode fromString(String raw) {
+        if (raw == null || raw.isBlank()) return DEFENSIVE;
+        String s = raw.trim().toUpperCase();
+        if (s.equals("PASSIVE")) return DEFENSIVE;
+        try {
+            return valueOf(s);
+        } catch (IllegalArgumentException e) {
+            return DEFENSIVE;
+        }
     }
 }

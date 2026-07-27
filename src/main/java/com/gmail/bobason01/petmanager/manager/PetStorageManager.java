@@ -17,40 +17,37 @@ public class PetStorageManager {
     private final PetManager plugin;
     private PetStorage storage;
     private final Map<UUID, List<PetData>> petCache = new ConcurrentHashMap<>();
+    private final Set<UUID> dirtyOwners = ConcurrentHashMap.newKeySet();
 
     public PetStorageManager(PetManager plugin) {
         this.plugin = plugin;
         loadStorageMethod();
 
-        // Auto-save task
         long interval = plugin.getConfig().getLong("system.auto-save-interval", 300) * 20L;
         new BukkitRunnable() {
             @Override
             public void run() {
-                saveAllData();
+                flushDirtyAsync();
             }
         }.runTaskTimerAsynchronously(plugin, interval, interval);
     }
 
     private void loadStorageMethod() {
         String type = plugin.getConfig().getString("storage.type", "YAML").toUpperCase();
-
         switch (type) {
-            case "MYSQL":
+            case "MYSQL" -> {
                 plugin.getLogger().info("Storage Type: MySQL");
                 storage = new SqlStorage(plugin, true);
-                break;
-            case "SQLITE":
+            }
+            case "SQLITE" -> {
                 plugin.getLogger().info("Storage Type: SQLite");
                 storage = new SqlStorage(plugin, false);
-                break;
-            case "YAML":
-            default:
+            }
+            default -> {
                 plugin.getLogger().info("Storage Type: YAML (Flat File)");
                 storage = new YamlStorage(plugin);
-                break;
+            }
         }
-
         try {
             storage.initialize();
         } catch (Exception e) {
@@ -60,59 +57,73 @@ public class PetStorageManager {
     }
 
     public void shutdown() {
-        saveAllData();
-        if (storage != null) {
-            storage.shutdown();
-        }
+        flushDirtySync();
+        if (storage != null) storage.shutdown();
     }
-
-    // --- Public API ---
 
     public List<PetData> getPets(UUID ownerUuid) {
-        if (!petCache.containsKey(ownerUuid)) {
-            // Synchronous load if not in cache (Warning: Main thread blocking)
-            List<PetData> loaded = storage.loadPets(ownerUuid);
-            petCache.put(ownerUuid, loaded);
-        }
-        return petCache.get(ownerUuid);
+        return petCache.computeIfAbsent(ownerUuid, storage::loadPets);
     }
 
-    // Recommended to call on PlayerJoinEvent
     public void loadPetsAsync(UUID ownerUuid) {
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
             List<PetData> loaded = storage.loadPets(ownerUuid);
-            petCache.put(ownerUuid, loaded);
+            Bukkit.getScheduler().runTask(plugin, () -> petCache.put(ownerUuid, loaded));
         });
     }
 
-    // Recommended to call on PlayerQuitEvent
+    public void markDirty(UUID ownerUuid) {
+        dirtyOwners.add(ownerUuid);
+    }
+
     public void unloadPets(UUID ownerUuid) {
-        saveUserData(ownerUuid);
+        saveUserDataSync(ownerUuid);
         petCache.remove(ownerUuid);
+        dirtyOwners.remove(ownerUuid);
     }
 
     public void addPet(UUID ownerUuid, String petId, String petName) {
         if (plugin.getPetDefinitionManager().getDefinition(petId) == null) return;
         List<PetData> pets = getPets(ownerUuid);
         pets.add(new PetData(ownerUuid, petId, petName));
-        petCache.put(ownerUuid, pets);
-
-        // Save immediately (Async)
-        new BukkitRunnable() {
-            @Override public void run() { saveUserData(ownerUuid); }
-        }.runTaskAsynchronously(plugin);
+        markDirty(ownerUuid);
+        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> saveUserDataSync(ownerUuid));
     }
 
+    /** @deprecated Prefer markDirty + flush; kept for call-site compatibility. */
     public void saveAllData() {
-        if (storage != null) {
-            storage.saveAll(petCache);
-        }
+        for (UUID uuid : petCache.keySet()) markDirty(uuid);
+        flushDirtySync();
     }
 
     public void saveUserData(UUID ownerUuid) {
-        if (!petCache.containsKey(ownerUuid)) return;
-        // Current implementation saves all due to SQL structure,
-        // strictly speaking this should be optimized in SqlStorage later.
-        storage.saveAll(petCache);
+        markDirty(ownerUuid);
+        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> saveUserDataSync(ownerUuid));
+    }
+
+    public void saveUserDataSync(UUID ownerUuid) {
+        List<PetData> pets = petCache.get(ownerUuid);
+        if (pets == null || storage == null) return;
+        storage.savePlayer(ownerUuid, pets);
+        dirtyOwners.remove(ownerUuid);
+    }
+
+    private void flushDirtyAsync() {
+        Set<UUID> snapshot = new HashSet<>(dirtyOwners);
+        for (UUID uuid : snapshot) {
+            List<PetData> pets = petCache.get(uuid);
+            if (pets != null) storage.savePlayer(uuid, pets);
+            dirtyOwners.remove(uuid);
+        }
+    }
+
+    private void flushDirtySync() {
+        Set<UUID> snapshot = new HashSet<>(dirtyOwners);
+        snapshot.addAll(petCache.keySet());
+        for (UUID uuid : snapshot) {
+            List<PetData> pets = petCache.get(uuid);
+            if (pets != null) storage.savePlayer(uuid, pets);
+            dirtyOwners.remove(uuid);
+        }
     }
 }

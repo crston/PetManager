@@ -14,9 +14,12 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
-import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 
+/**
+ * Pet combat side-effects: owner friendly-fire block, death bookkeeping, kill credit.
+ * Pets take normal damage and die normally — we do NOT cancel killing blows.
+ */
 public class PetOwnerCreditListener implements Listener {
 
     private final PetManager plugin;
@@ -27,93 +30,98 @@ public class PetOwnerCreditListener implements Listener {
 
     @EventHandler
     public void onPetAttackOwner(EntityDamageByEntityEvent event) {
-        if (event.getEntity() instanceof Player) {
-            Player victim = (Player) event.getEntity();
-            Entity damager = event.getDamager();
+        if (!(event.getEntity() instanceof Player victim)) return;
 
-            if (damager instanceof Projectile) {
-                if (((Projectile) damager).getShooter() instanceof Entity) {
-                    damager = (Entity) ((Projectile) damager).getShooter();
-                }
-            }
+        Entity damager = event.getDamager();
+        if (damager instanceof Projectile projectile && projectile.getShooter() instanceof Entity shooter) {
+            damager = shooter;
+        }
 
-            PetData petData = plugin.getPetController().getPetDataByEntity(damager.getUniqueId());
-            if (petData != null && petData.getOwnerUuid().equals(victim.getUniqueId())) {
-                event.setCancelled(true);
-            }
+        PetData petData = plugin.getPetController().getPetDataByEntity(damager.getUniqueId());
+        if (petData != null && petData.getOwnerUuid().equals(victim.getUniqueId())) {
+            event.setCancelled(true);
         }
     }
 
-    @EventHandler(priority = EventPriority.HIGHEST)
-    public void onPetFatalDamage(EntityDamageEvent event) {
-        if (!(event.getEntity() instanceof LivingEntity)) return;
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onPetEntityDeath(EntityDeathEvent event) {
+        LivingEntity entity = event.getEntity();
+        PetData data = plugin.getPetController().getPetDataByEntity(entity.getUniqueId());
+        if (data == null) {
+            creditOwnerIfPetKill(event);
+            return;
+        }
 
-        PetData data = plugin.getPetController().getPetDataByEntity(event.getEntity().getUniqueId());
+        event.getDrops().clear();
+        event.setDroppedExp(0);
+        handlePetDeath(data);
+    }
 
-        if (data != null) {
-            LivingEntity petEntity = (LivingEntity) event.getEntity();
-            if (petEntity.getHealth() - event.getFinalDamage() <= 0) {
-                event.setCancelled(true);
-                handlePetDeathLogic(data);
-            }
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onMythicPetDeath(MythicMobDeathEvent event) {
+        if (event.getMob() == null || event.getMob().getEntity() == null) return;
+        try {
+            Entity entity = event.getMob().getEntity().getBukkitEntity();
+            PetData data = plugin.getPetController().getPetDataByEntity(entity.getUniqueId());
+            if (data != null) handlePetDeath(data);
+        } catch (Exception ignored) {
         }
     }
 
-    @EventHandler
-    public void onPetDeath(MythicMobDeathEvent e) {
-        if (e.getMob() == null || e.getMob().getEntity() == null) return;
-        PetData data = plugin.getPetController().getPetDataByEntity(e.getMob().getEntity().getBukkitEntity().getUniqueId());
-        if (data != null) handlePetDeathLogic(data);
-    }
+    private void handlePetDeath(PetData data) {
+        if (data.isDead()) {
+            // Cleanup leftover registration only
+            Player owner = Bukkit.getPlayer(data.getOwnerUuid());
+            if (owner != null) plugin.getPetController().despawnPetSilent(owner);
+            return;
+        }
 
-    private void handlePetDeathLogic(PetData data) {
-        if (data.isDead()) return;
-
-        Player owner = Bukkit.getPlayer(data.getOwnerUuid());
         PetDefinition def = plugin.getPetDefinitionManager().getDefinition(data.getPetId());
+        long reviveCooldown = def != null ? def.reviveCooldown : 180L;
+        double deathPenalty = def != null ? def.deathPenaltyExp : 0.0;
 
-        data.setDeathTime(System.currentTimeMillis() + (def.reviveCooldown * 1000));
+        data.setDeathTime(System.currentTimeMillis() + (reviveCooldown * 1000L));
         data.setSpawned(false);
 
-        if (def.deathPenaltyExp > 0) {
-            double lost = data.getCurrentExp() * (def.deathPenaltyExp / 100.0);
+        if (deathPenalty > 0) {
+            double lost = data.getCurrentExp() * (deathPenalty / 100.0);
             data.setCurrentExp(Math.max(0, data.getCurrentExp() - lost));
         }
 
+        Player owner = Bukkit.getPlayer(data.getOwnerUuid());
         if (owner != null) {
-            plugin.getPetController().despawnPet(owner);
-            plugin.getLocaleManager().sendMessage(owner, "pet-died", data.getPetName(), def.reviveCooldown);
+            plugin.getPetController().despawnPetSilent(owner);
+            plugin.getLocaleManager().sendMessage(owner, "pet-died", data.getPetName(), reviveCooldown);
             try {
                 owner.playSound(owner.getLocation(), Sound.ENTITY_ITEM_BREAK, 1f, 1f);
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) {
+            }
+            plugin.getPetStorageManager().saveUserData(owner.getUniqueId());
+        } else {
+            plugin.getPetStorageManager().markDirty(data.getOwnerUuid());
         }
-        plugin.getPetStorageManager().saveAllData();
     }
 
-    @EventHandler
-    public void onDeath(EntityDeathEvent e) {
-        if (e.getEntity().getKiller() == null && e.getEntity().getLastDamageCause() instanceof EntityDamageByEntityEvent) {
-            EntityDamageByEntityEvent damageEvent = (EntityDamageByEntityEvent) e.getEntity().getLastDamageCause();
-            Entity damager = damageEvent.getDamager();
+    private void creditOwnerIfPetKill(EntityDeathEvent e) {
+        if (e.getEntity().getKiller() != null) return;
+        if (!(e.getEntity().getLastDamageCause() instanceof EntityDamageByEntityEvent damageEvent)) return;
 
-            if (damager instanceof Projectile) {
-                if (((Projectile) damager).getShooter() instanceof Entity) {
-                    damager = (Entity) ((Projectile) damager).getShooter();
-                }
-            }
-
-            PetData data = plugin.getPetController().getPetDataByEntity(damager.getUniqueId());
-            if (data != null) {
-                Player owner = Bukkit.getPlayer(data.getOwnerUuid());
-                if (owner != null && owner.isOnline()) {
-                    int exp = e.getDroppedExp();
-                    if (exp > 0) {
-                        owner.giveExp(exp);
-                        e.setDroppedExp(0);
-                    }
-                    plugin.getPetController().addExp(owner, data, Math.max(1, exp * 0.5));
-                }
-            }
+        Entity damager = damageEvent.getDamager();
+        if (damager instanceof Projectile projectile && projectile.getShooter() instanceof Entity shooter) {
+            damager = shooter;
         }
+
+        PetData data = plugin.getPetController().getPetDataByEntity(damager.getUniqueId());
+        if (data == null) return;
+
+        Player owner = Bukkit.getPlayer(data.getOwnerUuid());
+        if (owner == null || !owner.isOnline()) return;
+
+        int exp = e.getDroppedExp();
+        if (exp > 0) {
+            owner.giveExp(exp);
+            e.setDroppedExp(0);
+        }
+        plugin.getPetController().addExp(owner, data, Math.max(1, exp * 0.5));
     }
 }

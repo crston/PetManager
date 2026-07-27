@@ -29,7 +29,7 @@ public class PetTabCompleter implements TabCompleter {
 
         if (command.getName().equalsIgnoreCase("petadmin")) {
             if (args.length == 1) {
-                suggestions.addAll(Arrays.asList("create", "giveexp", "setlevel", "reload"));
+                suggestions.addAll(Arrays.asList("create", "giveexp", "setlevel", "revive", "reload"));
                 StringUtil.copyPartialMatches(args[0], suggestions, completions);
             } else if (args.length == 2) {
                 if (!args[0].equalsIgnoreCase("reload")) {

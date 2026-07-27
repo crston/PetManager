@@ -1,129 +1,116 @@
-prefix: "&8[&aPet&2Manager&8] &7"
+prefix: "&8[&aPet&8] &7"
 
 # Commands
-command-no-permission: "&cYou do not have permission to use this command."
-command-player-only: "&cThis command can only be used by players."
-command-reload: "&aConfiguration and language files have been reloaded successfully."
-command-usage-admin: "&7Usage: /petadmin <create|giveexp|setlevel|reload>"
-command-usage-pet: "&7Usage: /pet [use|skill|cast] <skillname>"
-command-usage-create: "&7Usage: /petadmin create <player> <petID> <name>"
+command-no-permission: "&cNo permission."
+command-player-only: "&cPlayers only."
+command-reload: "&aReloaded."
 command-unknown: "&cUnknown command."
+command-usage-admin: "&7/petadmin <create|giveexp|setlevel|revive|reload>"
+command-usage-pet: "&7/pet [use] <skill>"
+command-usage-use: "&7/pet use <skill>"
+command-usage-create: "&7/petadmin create <player> <petId> <name>"
+command-usage-revive: "&7/petadmin revive <player>"
 command-player-not-found: "&cPlayer not found."
-command-invalid-pet-id: "&cInvalid Pet ID."
-command-pet-created: "&7Given pet &f{1}&7 to &f{0}&7."
-command-no-active-pet: "&cYou do not have a pet summoned."
-command-exp-given: "&7Given &b{0}&7 experience."
-command-pet-not-spawned: "&cYour pet must be summoned."
-command-skill-mode-error: "&cThis skill can only be used in &f{0} &cmode."
-command-skill-cast: "&aCommanded pet to use &f{0}&a."
-command-skill-console: "&7Console command executed."
-command-skill-player: "&7Player command executed."
+command-invalid-pet-id: "&cInvalid pet ID."
+command-pet-created: "&7Gave &f{1}&7 to &f{0}&7."
+command-no-active-pet: "&cNo active pet."
+command-exp-given: "&b+{0} EXP"
+command-pet-not-spawned: "&cSummon your pet first."
+command-pet-not-dead: "&cNo dead pets."
+command-pet-revived: "&aRevived &f{1}&7 pet(s) for &a{0}&7."
 
-# Spawn & Status
-pet-spawned: "&f{0}&a has been summoned!"
-pet-despawned: "&f{0}&7 has been despawned."
-pet-died: "&cPet &f{0}&c has fallen! Reviving in {1}s."
-pet-revived: "&f{0}&a has revived and is ready to be summoned."
-pet-auto-respawned: "&f{0}&a has been automatically re-summoned."
-pet-cannot-spawn-dead: "&c{0} is currently dead. Time remaining: {1}s"
+# Pet
+pet-spawned: "&aSummoned {0}."
+pet-despawned: "&7Despawned {0}."
+pet-died: "&c{0} died. &7Revive in {1}s"
+pet-mounted: "&aMounted {0}."
+pet-unmounted: "&7Dismounted {0}."
+pet-not-owner: "&cNot your pet."
 
-# Growth & Stats
-exp-gain: "&7Pet gained &b{0} EXP&7."
-level-up: "&d&lLevel Up! &f{0}&7 is now level &e{1}&7!"
-stat-upgraded: "&aUpgraded {0}!"
-stat-no-points: "&cNot enough stat points."
+# Growth
+exp-gain: "&7+&b{0} EXP"
+level-up: "&dLevel up! &f{0} &eLv.{1}"
+stat-upgraded: "&aUpgraded {0}."
+stat-no-points: "&cNot enough points."
 
-# GUI Titles
-gui-title-main: "&fMy Pet List"
-gui-title-menu: "&fPet Menu: {0}"
-gui-title-stat: "&fPet Stats: {0}"
-menu-equip-name: "&fPet Equipment"
-menu-storage-name: "&fPet Storage"
+# GUI titles
+gui-title-main: "&fMy Pets"
+gui-title-menu: "&fPet Menu · {0}"
+gui-title-stat: "&fStats · {0}"
+menu-equip-name: "&fEquipment"
+menu-storage-name: "&fBag"
 
-# GUI Lore
-gui-lore-level: "&7Level: &e{0} &8(&f{1} EXP&8)"
-gui-lore-points: "&7Available Points: &b{0}"
-gui-lore-status: "&7Status: {0}"
-gui-lore-ai: "&7AI Mode: &f{0}"
-gui-lore-click-spawn: "&eLeft-Click to Summon"
-gui-lore-click-despawn: "&eLeft-Click to Despawn"
-gui-lore-click-expedition: "&6Right-Click to send on Expedition"
-gui-lore-guide-stat: "&8[Shift + Left-Click] Open Stats"
-gui-lore-guide-menu: "&8[Shift + Right-Click] Open Menu"
-gui-lore-expedition-ing: "&6On Expedition... (Time left: {0}m)"
-gui-lore-expedition-done: "&aExpedition Complete! Click to claim reward"
-gui-lore-expedition-cancel: "&cClick to cancel Expedition"
-gui-lore-dead-timer: "&cRespawning in: {0}s"
+# List lore
+gui-lore-level: "&7Lv.&e{0} &8(&f{1} EXP&8)"
+gui-lore-points: "&7Points &b{0}"
+gui-lore-status: "&7Status {0}"
+gui-lore-ai: "&7AI {0}"
+gui-lore-click-spawn: "&eLeft-click · Summon"
+gui-lore-click-despawn: "&eLeft-click · Despawn"
+gui-lore-click-expedition: "&6Right-click · Expedition"
+gui-lore-guide-stat: "&8Shift+Left · Stats"
+gui-lore-guide-menu: "&8Shift+Right · Menu"
+gui-lore-expedition-ing: "&6On expedition · {0}m"
+gui-lore-expedition-done: "&aDone · Click to claim"
+gui-lore-expedition-cancel: "&cClick · Cancel"
+gui-lore-dead-timer: "&cRevive in {0}s"
 
-# Stat GUI
-stat-points-name: "&eAvailable Points: {0}"
-stat-points-lore: ["&7You can upgrade your pet's stats."]
-
-stat-health-name: "&cIncrease Health"
-stat-health-lore:
-  - "&7Current: &a{2}"
-  - "&7Invested Points: &f{0}"
-  - "&7Per Point: &f+{1}"
-  - ""
-  - "&eClick to Upgrade"
-
-stat-damage-name: "&6Increase Damage"
-stat-damage-lore:
-  - "&7Current: &a{2}"
-  - "&7Invested Points: &f{0}"
-  - "&7Per Point: &f+{1}"
-  - ""
-  - "&eClick to Upgrade"
-
-stat-speed-name: "&bIncrease Speed"
-stat-speed-lore:
-  - "&7Current: &a{2}"
-  - "&7Invested Points: &f{0}"
-  - "&7Per Point: &f+{1}"
-  - ""
-  - "&eClick to Upgrade"
-
-# Menu GUI
-menu-ai-name: "&eChange AI Setting"
-menu-ai-lore: ["&7Current Mode: {0}", "", "&eClick to Switch"]
-menu-equip-lore: ["&7Check equipment worn by the pet."]
-menu-storage-lore: ["&7Check items stored by the pet."]
-menu-despawn-name: "&cDespawn"
-menu-despawn-lore: ["&7Despawn the pet."]
-menu-wait-error: "&cCannot open menu while on expedition or dead."
-
-# Status & AI
-gui-equip-blocked: "&cBlocked Slot"
-gui-status-expedition: "&6On Expedition"
+# Status
+gui-status-expedition: "&6Expedition"
 gui-status-dead: "&cDead"
 gui-status-spawned: "&aSpawned"
-gui-status-standby: "&7Standby"
+gui-status-standby: "&7Idle"
+gui-equip-blocked: "&cLocked"
 
-ai-mode-passive: "&fPassive (Follow)"
-ai-desc-passive: "&7Follows owner and does not engage in combat."
+# Stat GUI
+stat-points-name: "&ePoints {0}"
+stat-points-lore:
+  - "&7Click to upgrade"
+stat-health-name: "&cHealth"
+stat-health-lore:
+  - "&7Now &a{2}"
+  - "&7Spent &f{0} &8(+{1})"
+  - "&eClick"
+stat-damage-name: "&6Damage"
+stat-damage-lore:
+  - "&7Now &a{2}"
+  - "&7Spent &f{0} &8(+{1})"
+  - "&eClick"
+stat-speed-name: "&bSpeed"
+stat-speed-lore:
+  - "&7Now &a{2}"
+  - "&7Spent &f{0} &8(+{1})"
+  - "&eClick"
 
-ai-mode-defensive: "&eDefensive (Counter)"
-ai-desc-defensive: "&7Attacks when owner or self is attacked."
+# Menu
+menu-ai-name: "&eAI"
+menu-ai-lore:
+  - "&7Mode &f{0}"
+  - "{1}"
+  - "&eClick · Switch"
+menu-equip-lore:
+  - "&7Equip gear"
+menu-storage-lore:
+  - "&7Store items"
+menu-despawn-name: "&cDespawn"
+menu-despawn-lore:
+  - "&7Despawn pet"
 
-ai-mode-aggressive: "&cAggressive (Attack)"
-ai-desc-aggressive: "&7Automatically detects and attacks nearby monsters."
-
-ai-mode-changed: "&7AI Mode changed to: {0}"
+# AI
+ai-mode-defensive: "&eDefense"
+ai-desc-defensive: "&7Retaliate when you or the pet is hit"
+ai-mode-aggressive: "&cAttack"
+ai-desc-aggressive: "&7Hunt nearby monsters and assist you"
+ai-mode-changed: "&7AI → {0}"
 
 # Expedition
-expedition-already: "&cThis pet is already on an expedition."
-expedition-fail-spawned: "&cCannot send a spawned pet on an expedition."
-expedition-not-finished: "&cThe expedition is not finished yet."
-expedition-start: "&f{0}&7 has departed on an expedition! ({1}m)"
-expedition-finish: "&f{0}&a has returned from the expedition!"
-expedition-cancel: "&c{0}'s expedition has been canceled."
+expedition-already: "&cAlready on expedition."
+expedition-fail-spawned: "&cDespawn first."
+expedition-not-finished: "&cStill on expedition."
+expedition-start: "&7{0} left. &8({1}m)"
+expedition-finish: "&a{0} returned."
+expedition-cancel: "&c{0} expedition canceled."
 
-# Equipment & Mount
-equip-invalid-type: "&cYou cannot equip this type of item in this slot."
-
-pet-mounted: "&aMounted {0}! &7(Control with WASD)"
-pet-unmounted: "&7Dismounted from {0}."
-pet-not-owner: "&cThis is not your pet."
-command-usage-use: "&7Usage: /pet use <skillname>"
-requires-modelengine: "&cModelEngine plugin is required."
-already-mounting: "&cYou are already mounted."
+# Equipment
+equip-invalid-type: "&cWrong slot type."
+equip-level-required: "&cNeeds pet Lv.{0}. &7(Now {1})"

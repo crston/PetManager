@@ -36,6 +36,7 @@ public final class PetManager extends JavaPlugin {
         // 2. 매니저 초기화
         this.localeManager = new LocaleManager(this);
         this.petDefinitionManager = new PetDefinitionManager(this);
+        com.gmail.bobason01.petmanager.utils.PetStatHelper.reload(this);
         this.petStorageManager = new PetStorageManager(this);
         this.petController = new PetController(this);
         this.expeditionManager = new ExpeditionManager(this);

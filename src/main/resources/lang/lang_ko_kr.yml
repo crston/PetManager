@@ -1,129 +1,116 @@
-prefix: "&8[&a펫&2매니저&8] &7"
+prefix: "&8[&a펫&8] &7"
 
 # 명령어
-command-no-permission: "&c명령어를 사용할 권한이 없습니다."
-command-player-only: "&c플레이어만 사용 가능한 명령어입니다."
-command-reload: "&a설정 및 언어 파일을 성공적으로 리로드했습니다."
-command-usage-admin: "&7사용법: /petadmin <create|giveexp|setlevel|reload>"
-command-usage-pet: "&7사용법: /pet [use|skill|cast] <스킬이름>"
-command-usage-create: "&7사용법: /petadmin create <플레이어> <펫ID> <이름>"
+command-no-permission: "&c권한이 없습니다."
+command-player-only: "&c플레이어만 사용할 수 있습니다."
+command-reload: "&a리로드 완료."
 command-unknown: "&c알 수 없는 명령어입니다."
+command-usage-admin: "&7/petadmin <create|giveexp|setlevel|revive|reload>"
+command-usage-pet: "&7/pet [use] <스킬>"
+command-usage-use: "&7/pet use <스킬>"
+command-usage-create: "&7/petadmin create <플레이어> <펫ID> <이름>"
+command-usage-revive: "&7/petadmin revive <플레이어>"
 command-player-not-found: "&c플레이어를 찾을 수 없습니다."
-command-invalid-pet-id: "&c존재하지 않는 펫 ID입니다."
-command-pet-created: "&f{0}&7에게 &f{1}&7 펫을 지급했습니다."
-command-no-active-pet: "&c현재 소환된 펫이 없습니다."
-command-exp-given: "&b{0}&7 경험치를 지급했습니다."
-command-pet-not-spawned: "&c펫이 소환되어 있어야 합니다."
-command-skill-mode-error: "&c이 기술은 &f{0} &c모드에서만 사용할 수 있습니다."
-command-skill-cast: "&a펫에게 &f{0} &a명령을 내렸습니다."
-command-skill-console: "&7콘솔 명령이 실행되었습니다."
-command-skill-player: "&7플레이어 명령이 실행되었습니다."
+command-invalid-pet-id: "&c잘못된 펫 ID입니다."
+command-pet-created: "&f{0}&7에게 &f{1}&7 지급."
+command-no-active-pet: "&c소환된 펫이 없습니다."
+command-exp-given: "&b+{0} EXP"
+command-pet-not-spawned: "&c펫을 먼저 소환하세요."
+command-pet-not-dead: "&c사망한 펫이 없습니다."
+command-pet-revived: "&a{0}&7의 펫 &f{1}&7마리 즉시 부활."
 
-# 소환 및 상태
-pet-spawned: "&f{0}&a이(가) 소환되었습니다!"
-pet-despawned: "&f{0}&7이(가) 소환 해제되었습니다."
-pet-died: "&c펫 &f{0}&c이(가) 쓰러졌습니다! 부활까지 {1}초."
-pet-revived: "&f{0}&a이(가) 부활하여 소환 가능한 상태입니다."
-pet-auto-respawned: "&f{0}&a이(가) 자동으로 재소환되었습니다."
-pet-cannot-spawn-dead: "&c{0}은(는) 현재 사망 상태입니다. 남은 시간: {1}초"
+# 펫
+pet-spawned: "&a{0} 소환."
+pet-despawned: "&7{0} 소환 해제."
+pet-died: "&c{0} 사망. &7부활 {1}초"
+pet-mounted: "&a{0} 탑승."
+pet-unmounted: "&7{0} 탑승 해제."
+pet-not-owner: "&c내 펫이 아닙니다."
 
-# 성장 및 스탯
-exp-gain: "&7펫이 &b{0} 경험치&7를 획득했습니다."
-level-up: "&d&l레벨 업! &f{0}&7의 레벨이 &e{1}&7이 되었습니다!"
-stat-upgraded: "&a{0} 능력치를 올렸습니다!"
-stat-no-points: "&c스탯 포인트가 부족합니다."
+# 성장
+exp-gain: "&7+&b{0} EXP"
+level-up: "&d레벨업! &f{0} &eLv.{1}"
+stat-upgraded: "&a{0} 강화."
+stat-no-points: "&c포인트가 부족합니다."
 
-# GUI 타이틀
-gui-title-main: "&f내 펫 목록"
-gui-title-menu: "&f펫 메뉴: {0}"
-gui-title-stat: "&f펫 능력치: {0}"
-menu-equip-name: "&f펫 장비창"
-menu-storage-name: "&f펫 가방"
+# GUI 제목
+gui-title-main: "&f내 펫"
+gui-title-menu: "&f펫 메뉴 · {0}"
+gui-title-stat: "&f능력치 · {0}"
+menu-equip-name: "&f장비"
+menu-storage-name: "&f가방"
 
-# GUI 로어
-gui-lore-level: "&7레벨: &e{0} &8(&f{1} EXP&8)"
-gui-lore-points: "&7남은 포인트: &b{0}"
-gui-lore-status: "&7상태: {0}"
-gui-lore-ai: "&7AI 모드: &f{0}"
-gui-lore-click-spawn: "&e좌클릭하여 소환"
-gui-lore-click-despawn: "&e좌클릭하여 소환 해제"
-gui-lore-click-expedition: "&6우클릭하여 원정 보내기"
-gui-lore-guide-stat: "&8[Shift + 좌클릭] 능력치 열기"
-gui-lore-guide-menu: "&8[Shift + 우클릭] 메뉴 열기"
-gui-lore-expedition-ing: "&6원정 중... (남은 시간: {0}분)"
-gui-lore-expedition-done: "&a원정 완료! 클릭하여 보상 수령"
-gui-lore-expedition-cancel: "&c클릭하여 원정 취소"
-gui-lore-dead-timer: "&c부활 대기 중: {0}초"
+# 목록 로어
+gui-lore-level: "&7Lv.&e{0} &8(&f{1} EXP&8)"
+gui-lore-points: "&7포인트 &b{0}"
+gui-lore-status: "&7상태 {0}"
+gui-lore-ai: "&7AI {0}"
+gui-lore-click-spawn: "&e좌클릭 · 소환"
+gui-lore-click-despawn: "&e좌클릭 · 소환 해제"
+gui-lore-click-expedition: "&6우클릭 · 원정"
+gui-lore-guide-stat: "&8Shift+좌클릭 · 능력치"
+gui-lore-guide-menu: "&8Shift+우클릭 · 메뉴"
+gui-lore-expedition-ing: "&6원정 중 · {0}분"
+gui-lore-expedition-done: "&a원정 완료 · 클릭"
+gui-lore-expedition-cancel: "&c클릭 · 원정 취소"
+gui-lore-dead-timer: "&c부활 {0}초"
 
-# 스탯 GUI
-stat-points-name: "&e남은 포인트: {0}"
-stat-points-lore: ["&7펫의 능력치를 강화할 수 있습니다."]
+# 상태
+gui-status-expedition: "&6원정"
+gui-status-dead: "&c사망"
+gui-status-spawned: "&a소환"
+gui-status-standby: "&7대기"
+gui-equip-blocked: "&c잠김"
 
-stat-health-name: "&c체력 (Health)"
+# 능력치 GUI
+stat-points-name: "&e포인트 {0}"
+stat-points-lore:
+  - "&7클릭으로 강화"
+stat-health-name: "&c체력"
 stat-health-lore:
-  - "&7현재 수치: &a{2}"
-  - "&7투자 포인트: &f{0}"
-  - "&7포인트당 증가: &f+{1}"
-  - ""
-  - "&e클릭하여 강화"
-
-stat-damage-name: "&6공격력 (Damage)"
+  - "&7현재 &a{2}"
+  - "&7투자 &f{0} &8(+{1})"
+  - "&e클릭"
+stat-damage-name: "&6공격"
 stat-damage-lore:
-  - "&7현재 수치: &a{2}"
-  - "&7투자 포인트: &f{0}"
-  - "&7포인트당 증가: &f+{1}"
-  - ""
-  - "&e클릭하여 강화"
-
-stat-speed-name: "&b이동속도 (Speed)"
+  - "&7현재 &a{2}"
+  - "&7투자 &f{0} &8(+{1})"
+  - "&e클릭"
+stat-speed-name: "&b속도"
 stat-speed-lore:
-  - "&7현재 수치: &a{2}"
-  - "&7투자 포인트: &f{0}"
-  - "&7포인트당 증가: &f+{1}"
-  - ""
-  - "&e클릭하여 강화"
+  - "&7현재 &a{2}"
+  - "&7투자 &f{0} &8(+{1})"
+  - "&e클릭"
 
-# 메뉴 GUI
-menu-ai-name: "&eAI 설정 변경"
-menu-ai-lore: ["&7현재 모드: {0}", "", "&e클릭하여 모드 전환"]
-menu-equip-lore: ["&7펫이 착용 중인 장비를 확인합니다."]
-menu-storage-lore: ["&7펫이 보관 중인 아이템을 확인합니다."]
+# 메뉴
+menu-ai-name: "&eAI"
+menu-ai-lore:
+  - "&7모드 &f{0}"
+  - "{1}"
+  - "&e클릭 · 전환"
+menu-equip-lore:
+  - "&7장비 장착"
+menu-storage-lore:
+  - "&7아이템 보관"
 menu-despawn-name: "&c소환 해제"
-menu-despawn-lore: ["&7펫을 소환 해제합니다."]
-menu-wait-error: "&c원정 중이거나 사망한 펫은 메뉴를 열 수 없습니다."
+menu-despawn-lore:
+  - "&7펫 소환 해제"
 
-# 상태 및 AI
-gui-equip-blocked: "&c착용 불가능한 슬롯"
-gui-status-expedition: "&6원정 중"
-gui-status-dead: "&c사망함"
-gui-status-spawned: "&a소환됨"
-gui-status-standby: "&7대기 중"
-
-ai-mode-passive: "&f수동적 (따라오기)"
-ai-desc-passive: "&7펫이 주인을 따라다니며 전투에 참여하지 않습니다."
-
-ai-mode-defensive: "&e방어적 (반격)"
-ai-desc-defensive: "&7주인이나 자신이 공격받으면 반격합니다."
-
-ai-mode-aggressive: "&c공격적 (선공)"
-ai-desc-aggressive: "&7주변의 몬스터를 감지하여 선공합니다."
-
-ai-mode-changed: "&7AI 모드가 변경되었습니다: {0}"
+# AI
+ai-mode-defensive: "&e방어"
+ai-desc-defensive: "&7주인이 맞거나 펫이 맞으면 반격"
+ai-mode-aggressive: "&c공격"
+ai-desc-aggressive: "&7근처 몬스터 선공 + 주인 전투 지원"
+ai-mode-changed: "&7AI → {0}"
 
 # 원정
-expedition-already: "&c이미 원정을 떠난 펫입니다."
-expedition-fail-spawned: "&c소환 중인 펫은 원정을 보낼 수 없습니다."
-expedition-not-finished: "&c아직 원정이 끝나지 않았습니다."
-expedition-start: "&f{0}&7이(가) 원정을 떠났습니다! ({1}분)"
-expedition-finish: "&f{0}&a이(가) 원정에서 돌아왔습니다!"
-expedition-cancel: "&c{0}의 원정이 취소되었습니다."
+expedition-already: "&c이미 원정 중입니다."
+expedition-fail-spawned: "&c소환 중엔 원정할 수 없습니다."
+expedition-not-finished: "&c아직 원정 중입니다."
+expedition-start: "&7{0} 원정 출발. &8({1}분)"
+expedition-finish: "&a{0} 원정 복귀."
+expedition-cancel: "&c{0} 원정 취소."
 
-# 장착 체크
-equip-invalid-type: "&c이 슬롯에는 해당 타입의 장비를 착용할 수 없습니다."
-
-pet-mounted: "&a{0}에 탑승했습니다! &7(WASD로 조종)"
-pet-unmounted: "&7{0}에서 내렸습니다."
-pet-not-owner: "&c본인의 펫이 아닙니다."
-command-usage-use: "&7사용법: /pet use <기술명>"
-requires-modelengine: "&cModelEngine 플러그인이 필요합니다."
-already-mounting: "&c이미 탑승 중입니다."
+# 장비
+equip-invalid-type: "&c이 슬롯에 장착할 수 없습니다."
+equip-level-required: "&c펫 Lv.{0} 필요. &7(현재 {1})"

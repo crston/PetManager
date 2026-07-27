@@ -1,11 +1,14 @@
 package com.gmail.bobason01.petmanager.model;
 
 import org.bukkit.inventory.ItemStack;
+
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
 public class PetData {
+    public static final int BAG_SIZE = 54;
+
     private final UUID ownerUuid;
     private final String petId;
     private String petName;
@@ -18,10 +21,17 @@ public class PetData {
     private int statHealth;
     private int statDamage;
     private int statSpeed;
-    private PetAiMode aiMode = PetAiMode.PASSIVE;
+    private PetAiMode aiMode = PetAiMode.DEFENSIVE;
     private Map<Integer, ItemStack[]> inventoryPages;
-    private Map<Integer, ItemStack> equipment;
+    /** Logical equipment slot id -> item (HEAD, CHEST, RING_1, ...) */
+    private Map<String, ItemStack> equipment;
     private Map<String, Long> skillCooldowns;
+
+    private transient boolean statsDirty = true;
+    private transient double cachedHealth;
+    private transient double cachedDamage;
+    private transient double cachedSpeed;
+    private transient double cachedPower;
 
     public PetData(UUID ownerUuid, String petId, String petName) {
         this.ownerUuid = ownerUuid;
@@ -75,7 +85,7 @@ public class PetData {
     public long getDeathTime() { return deathTime; }
     public void setDeathTime(long deathTime) { this.deathTime = deathTime; }
     public int getLevel() { return level; }
-    public void setLevel(int level) { this.level = level; }
+    public void setLevel(int level) { this.level = level; invalidateStats(); }
     public double getCurrentExp() { return currentExp; }
     public void setCurrentExp(double currentExp) { this.currentExp = currentExp; }
     public PetAiMode getAiMode() { return aiMode; }
@@ -83,19 +93,56 @@ public class PetData {
     public int getAvailablePoints() { return availablePoints; }
     public void setAvailablePoints(int availablePoints) { this.availablePoints = availablePoints; }
     public int getStatHealth() { return statHealth; }
-    public void setStatHealth(int statHealth) { this.statHealth = statHealth; }
+    public void setStatHealth(int statHealth) { this.statHealth = statHealth; invalidateStats(); }
     public int getStatDamage() { return statDamage; }
-    public void setStatDamage(int statDamage) { this.statDamage = statDamage; }
+    public void setStatDamage(int statDamage) { this.statDamage = statDamage; invalidateStats(); }
     public int getStatSpeed() { return statSpeed; }
-    public void setStatSpeed(int statSpeed) { this.statSpeed = statSpeed; }
+    public void setStatSpeed(int statSpeed) { this.statSpeed = statSpeed; invalidateStats(); }
     public Map<Integer, ItemStack[]> getInventoryPages() { return inventoryPages; }
     public void setInventoryPages(Map<Integer, ItemStack[]> inventoryPages) { this.inventoryPages = inventoryPages; }
-    public Map<Integer, ItemStack> getEquipment() { return equipment; }
-    public void setEquipment(Map<Integer, ItemStack> equipment) { this.equipment = equipment; }
+    public Map<String, ItemStack> getEquipment() { return equipment; }
+    public void setEquipment(Map<String, ItemStack> equipment) {
+        this.equipment = equipment != null ? equipment : new HashMap<>();
+        invalidateStats();
+    }
     public Map<String, Long> getSkillCooldowns() { return skillCooldowns; }
     public void setSkillCooldowns(Map<String, Long> skillCooldowns) { this.skillCooldowns = skillCooldowns; }
-    public ItemStack[] getPageContent(int page) { return inventoryPages.computeIfAbsent(page, k -> new ItemStack[45]); }
-    public void setPageContent(int page, ItemStack[] contents) { inventoryPages.put(page, contents); }
-    public ItemStack getEquipment(int slot) { return equipment.get(slot); }
-    public void setEquipment(int slot, ItemStack item) { if(item==null) equipment.remove(slot); else equipment.put(slot, item); }
+
+    public ItemStack[] getPageContent(int page) {
+        return inventoryPages.computeIfAbsent(page, k -> new ItemStack[BAG_SIZE]);
+    }
+
+    public void setPageContent(int page, ItemStack[] contents) {
+        if (contents == null) {
+            inventoryPages.put(page, new ItemStack[BAG_SIZE]);
+            return;
+        }
+        ItemStack[] sized = new ItemStack[BAG_SIZE];
+        System.arraycopy(contents, 0, sized, 0, Math.min(contents.length, BAG_SIZE));
+        inventoryPages.put(page, sized);
+    }
+
+    public ItemStack getEquipment(String slotId) { return equipment.get(slotId); }
+
+    public void setEquipment(String slotId, ItemStack item) {
+        if (item == null || item.getType().isAir()) equipment.remove(slotId);
+        else equipment.put(slotId, item);
+        invalidateStats();
+    }
+
+    public void invalidateStats() { statsDirty = true; }
+    public boolean isStatsDirty() { return statsDirty; }
+
+    public void setCachedStats(double health, double damage, double speed, double power) {
+        this.cachedHealth = health;
+        this.cachedDamage = damage;
+        this.cachedSpeed = speed;
+        this.cachedPower = power;
+        this.statsDirty = false;
+    }
+
+    public double getCachedHealth() { return cachedHealth; }
+    public double getCachedDamage() { return cachedDamage; }
+    public double getCachedSpeed() { return cachedSpeed; }
+    public double getCachedPower() { return cachedPower; }
 }

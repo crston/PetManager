@@ -6,6 +6,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 
@@ -18,25 +19,29 @@ public class PetListener implements Listener {
     }
 
     @EventHandler
-    public void onQuit(PlayerQuitEvent event) {
-        plugin.getPetController().despawnPet(event.getPlayer());
+    public void onJoin(PlayerJoinEvent event) {
+        plugin.getPetStorageManager().loadPetsAsync(event.getPlayer().getUniqueId());
     }
 
-    // 텔레포트 시에는 거리 체크만 수행 (같은 월드 내 이동)
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        plugin.getPetController().cleanupPlayer(event.getPlayer());
+        plugin.getPetStorageManager().unloadPets(event.getPlayer().getUniqueId());
+    }
+
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onTeleport(PlayerTeleportEvent event) {
+        if (event.getTo() == null || event.getFrom().getWorld() == null || event.getTo().getWorld() == null) return;
         if (event.getFrom().getWorld().equals(event.getTo().getWorld())) {
-            if (event.getFrom().distanceSquared(event.getTo()) > 400) { // 20칸 이상 이동 시
+            if (event.getFrom().distanceSquared(event.getTo()) > 400) {
                 plugin.getPetController().teleportPetToOwner(event.getPlayer());
             }
         }
     }
 
-    // 월드 변경이 "완료"된 시점에 펫을 데려옴
     @EventHandler
     public void onWorldChange(PlayerChangedWorldEvent event) {
         PetData data = plugin.getPetController().getActivePetData(event.getPlayer());
-
         if (data != null && data.isSpawned()) {
             plugin.getPetController().switchWorld(event.getPlayer(), data);
         }

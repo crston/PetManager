@@ -22,13 +22,13 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 
+import java.util.HashMap;
 import java.util.Map;
 
 public class PetEquipmentGui implements Listener {
     private final PetManager plugin;
-    private static final String TITLE_KEY = "menu-equip-name";
-    // 시스템 아이템임을 증명하는 고유 키 (NamespacedKey)
     private final NamespacedKey systemKey;
+    private static final int INFO_SLOT = 13;
 
     public PetEquipmentGui(PetManager plugin) {
         this.plugin = plugin;
@@ -36,39 +36,39 @@ public class PetEquipmentGui implements Listener {
     }
 
     public void open(Player player, PetData data) {
-        String rawTitle = plugin.getLocaleManager().getMessage(player.getLocale(), TITLE_KEY);
-        String title = ChatColor.stripColor(rawTitle) + ": " + data.getPetName();
+        String rawTitle = plugin.getLocaleManager().getMessage(player.getLocale(), "menu-equip-name");
+        String glyph = plugin.getConfig().getString("system.equipment-gui-glyph", "");
+        String title = (glyph == null ? "" : glyph) + ChatColor.stripColor(rawTitle) + ": " + data.getPetName();
 
-        Inventory inv = Bukkit.createInventory(null, 27, "§f" + title);
-
-        // 1. 전체 배경 깔기 (Dark Gray)
-        ItemStack filler = createSystemItem(Material.GRAY_STAINED_GLASS_PANE, " ");
-        for (int i = 0; i < 27; i++) {
-            inv.setItem(i, filler);
-        }
+        GuiHolder holder = new GuiHolder(GuiHolder.Type.EQUIPMENT, data);
+        Inventory inv = Bukkit.createInventory(holder, 27, "§f" + title);
+        holder.setInventory(inv);
 
         PetDefinition def = plugin.getPetDefinitionManager().getDefinition(data.getPetId());
         Map<Integer, String> slotMap = plugin.getPetDefinitionManager().getSlotIdMap();
-        String blockedName = plugin.getLocaleManager().getMessage(player.getLocale(), "gui-equip-blocked");
 
-        // 2. 장착 가능 구역 처리
+        // Info center (pet name)
+        inv.setItem(INFO_SLOT, createSystemItem(Material.NAME_TAG, "§a" + data.getPetName(),
+                "§7Lv." + data.getLevel()));
+
         for (Map.Entry<Integer, String> entry : slotMap.entrySet()) {
             int slot = entry.getKey();
             String id = entry.getValue();
+            if (slot < 0 || slot >= 27 || slot == INFO_SLOT) continue;
 
-            if (slot < 0 || slot >= 27) continue;
+            boolean allowed = def != null && plugin.getPetDefinitionManager().isSlotAllowed(def, id);
+            if (!allowed) {
+                inv.setItem(slot, createSystemItem(Material.BARRIER,
+                        plugin.getLocaleManager().getMessage(player.getLocale(), "gui-equip-blocked")));
+                continue;
+            }
 
-            if (def.allowedSlots.contains(id)) {
-                ItemStack equipped = data.getEquipment(slot);
-                if (equipped != null && equipped.getType() != Material.AIR) {
-                    inv.setItem(slot, equipped);
-                } else {
-                    // 아이템이 없는 장착 가능 슬롯에 가이드(연회색 유리) 배치
-                    inv.setItem(slot, createSystemItem(Material.LIGHT_GRAY_STAINED_GLASS_PANE, "§f" + id));
-                }
-            } else {
-                // 장착 불가능 슬롯 (빨간색 유리)
-                inv.setItem(slot, createSystemItem(Material.RED_STAINED_GLASS_PANE, blockedName));
+            ItemStack equipped = data.getEquipment(id);
+            if (equipped != null && equipped.getType() != Material.AIR) {
+                inv.setItem(slot, equipped.clone());
+            } else if (glyph == null || glyph.isEmpty()) {
+                // No Nexo glyph: show labeled panes. With glyph, leave empty so RP background shows.
+                inv.setItem(slot, createGuidePane(id));
             }
         }
 
@@ -78,8 +78,7 @@ public class PetEquipmentGui implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onDrag(InventoryDragEvent event) {
-        if (!isGui(event.getView().getTitle())) return;
-        // GUI 상단 영역으로의 모든 드래그 차단
+        if (!GuiHolder.isType(event.getInventory().getHolder(), GuiHolder.Type.EQUIPMENT)) return;
         for (int slot : event.getRawSlots()) {
             if (slot < 27) {
                 event.setCancelled(true);
@@ -90,39 +89,31 @@ public class PetEquipmentGui implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onClick(InventoryClickEvent event) {
-        if (!isGui(event.getView().getTitle())) return;
+        if (!GuiHolder.isType(event.getView().getTopInventory().getHolder(), GuiHolder.Type.EQUIPMENT)) return;
 
-        // 1. 기본적으로 상단 인벤토리의 모든 클릭은 DENY(거부) 처리 (1.21 필수)
         if (event.getRawSlot() < 27) {
             event.setCancelled(true);
             event.setResult(Event.Result.DENY);
         }
-
-        // 2. Shift 클릭을 이용한 외부 아이템 유입/유출 원천 차단
         if (event.isShiftClick()) {
             event.setCancelled(true);
             return;
         }
-
         if (event.getClickedInventory() == null) return;
-
-        // 3. 플레이어 인벤토리 클릭은 허용 (장비창 내부가 아님)
         if (event.getClickedInventory() != event.getView().getTopInventory()) {
             event.setCancelled(false);
             event.setResult(Event.Result.DEFAULT);
             return;
         }
 
-        // 4. 장비창(상단) 인벤토리 로직
         Player player = (Player) event.getWhoClicked();
         int slot = event.getSlot();
+        if (slot == INFO_SLOT) return;
+
         ItemStack current = event.getCurrentItem();
         ItemStack cursor = event.getCursor();
 
-        // 시스템 유리판은 절대로 집어올 수 없음
-        if (isSystemItem(current) && (cursor == null || cursor.getType() == Material.AIR)) {
-            return;
-        }
+        if (isSystemItem(current) && (cursor == null || cursor.getType() == Material.AIR)) return;
 
         String slotId = plugin.getPetDefinitionManager().getSlotIdMap().get(slot);
         if (slotId == null) return;
@@ -130,35 +121,34 @@ public class PetEquipmentGui implements Listener {
         PetData data = plugin.getPetController().getEditingPet(player);
         if (data == null) return;
         PetDefinition def = plugin.getPetDefinitionManager().getDefinition(data.getPetId());
-        if (def == null || !def.allowedSlots.contains(slotId)) return;
+        if (!plugin.getPetDefinitionManager().isSlotAllowed(def, slotId)) return;
 
-        // 장착 시도
         if (cursor != null && cursor.getType() != Material.AIR) {
-            if (isValidMMOItem(slotId, cursor)) {
-                // [1.21 핵심] 가이드 유리판 위에 놓는 경우 직접 교체하여 유리판 탈취 방지
-                if (isSystemItem(current)) {
-                    event.getClickedInventory().setItem(slot, cursor.clone());
-                    player.setItemOnCursor(new ItemStack(Material.AIR));
-                    player.playSound(player.getLocation(), Sound.ITEM_ARMOR_EQUIP_GENERIC, 1f, 1f);
-                } else {
-                    event.setCancelled(false);
-                    event.setResult(Event.Result.DEFAULT);
-                }
-            } else {
+            if (!isValidMMOItem(slotId, cursor)) {
                 plugin.getLocaleManager().sendMessage(player, "equip-invalid-type");
                 player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 1f);
-            }
-        } else {
-            // 빼기 시도 (유리판이 아닌 진짜 아이템일 때만)
-            if (!isSystemItem(current)) {
+            } else if (!meetsPetLevelRequirement(data, cursor)) {
+                int req = getRequiredItemLevel(cursor);
+                plugin.getLocaleManager().sendMessage(player, "equip-level-required",
+                        String.valueOf(req), String.valueOf(data.getLevel()));
+                player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 1f);
+            } else if (isSystemItem(current)) {
+                event.getClickedInventory().setItem(slot, cursor.clone());
+                player.setItemOnCursor(new ItemStack(Material.AIR));
+                player.playSound(player.getLocation(), Sound.ITEM_ARMOR_EQUIP_GENERIC, 1f, 1f);
+            } else {
                 event.setCancelled(false);
                 event.setResult(Event.Result.DEFAULT);
-
-                // 아이템을 뺀 자리에 1틱 뒤 가이드 재생성
+            }
+        } else if (!isSystemItem(current)) {
+            event.setCancelled(false);
+            event.setResult(Event.Result.DEFAULT);
+            String glyphCfg = plugin.getConfig().getString("system.equipment-gui-glyph", "");
+            if (glyphCfg == null || glyphCfg.isEmpty()) {
                 Bukkit.getScheduler().runTask(plugin, () -> {
                     ItemStack after = event.getInventory().getItem(slot);
                     if (after == null || after.getType() == Material.AIR) {
-                        event.getInventory().setItem(slot, createSystemItem(Material.LIGHT_GRAY_STAINED_GLASS_PANE, "§f" + slotId));
+                        event.getInventory().setItem(slot, createGuidePane(slotId));
                     }
                 });
             }
@@ -167,59 +157,90 @@ public class PetEquipmentGui implements Listener {
 
     @EventHandler
     public void onClose(InventoryCloseEvent event) {
-        if (!isGui(event.getView().getTitle())) return;
+        if (!GuiHolder.isType(event.getInventory().getHolder(), GuiHolder.Type.EQUIPMENT)) return;
 
         Player player = (Player) event.getPlayer();
         PetData data = plugin.getPetController().getEditingPet(player);
+        if (data == null) return;
 
-        if (data != null) {
-            Inventory inv = event.getInventory();
-            Map<Integer, String> slotMap = plugin.getPetDefinitionManager().getSlotIdMap();
-
-            for (Map.Entry<Integer, String> entry : slotMap.entrySet()) {
-                int slot = entry.getKey();
-                if (slot < 0 || slot >= 27) continue;
-
-                ItemStack item = inv.getItem(slot);
-                // 시스템 아이템(유리판)은 절대로 데이터에 저장하지 않음
-                if (item != null && item.getType() != Material.AIR && !isSystemItem(item)) {
-                    data.setEquipment(slot, item);
+        Inventory inv = event.getInventory();
+        Map<Integer, String> slotMap = plugin.getPetDefinitionManager().getSlotIdMap();
+        for (Map.Entry<Integer, String> entry : slotMap.entrySet()) {
+            int slot = entry.getKey();
+            String id = entry.getValue();
+            if (slot < 0 || slot >= 27) continue;
+            ItemStack item = inv.getItem(slot);
+            if (item != null && item.getType() != Material.AIR && !isSystemItem(item)) {
+                if (!isValidMMOItem(id, item) || !meetsPetLevelRequirement(data, item)) {
+                    // Don't keep illegal gear; return to player
+                    HashMap<Integer, ItemStack> leftover = player.getInventory().addItem(item.clone());
+                    leftover.values().forEach(drop ->
+                            player.getWorld().dropItemNaturally(player.getLocation(), drop));
+                    data.setEquipment(id, null);
                 } else {
-                    data.setEquipment(slot, null);
+                    data.setEquipment(id, item.clone());
                 }
+            } else {
+                data.setEquipment(id, null);
             }
-            plugin.getPetStorageManager().saveAllData();
-            plugin.getPetController().updateStats(player, data);
         }
+
+        plugin.getPetStorageManager().saveUserData(player.getUniqueId());
+        plugin.getPetController().updateStats(player, data);
+        plugin.getPetController().clearEditingPet(player);
     }
 
-    // 시스템 아이템 태그 확인
     private boolean isSystemItem(ItemStack item) {
         if (item == null || !item.hasItemMeta()) return false;
         return item.getItemMeta().getPersistentDataContainer().has(systemKey, PersistentDataType.BYTE);
     }
 
-    // 시스템 아이템 생성 (PDC 태그 포함)
-    private ItemStack createSystemItem(Material m, String name) {
+    private ItemStack createGuidePane(String slotId) {
+        return createSystemItem(Material.LIGHT_GRAY_STAINED_GLASS_PANE, "§7" + slotId,
+                "§8장비 슬롯");
+    }
+
+    private ItemStack createSystemItem(Material m, String name, String... lore) {
         ItemStack i = new ItemStack(m);
         ItemMeta meta = i.getItemMeta();
         if (meta != null) {
             meta.setDisplayName(name);
+            if (lore != null && lore.length > 0) meta.setLore(java.util.Arrays.asList(lore));
             meta.getPersistentDataContainer().set(systemKey, PersistentDataType.BYTE, (byte) 1);
             i.setItemMeta(meta);
         }
         return i;
     }
 
-    private boolean isGui(String title) {
-        String guiTitleKeyEn = plugin.getLocaleManager().getMessage("en_us", TITLE_KEY);
-        String guiTitleKeyKo = plugin.getLocaleManager().getMessage("ko_kr", TITLE_KEY);
-        String stripped = ChatColor.stripColor(title);
-        return stripped.contains(ChatColor.stripColor(guiTitleKeyEn)) || stripped.contains(ChatColor.stripColor(guiTitleKeyKo));
-    }
-
     private boolean isValidMMOItem(String slotId, ItemStack item) {
         NBTItem nbt = NBTItem.get(item);
         return nbt.hasType() && plugin.getPetDefinitionManager().isTypeAllowed(slotId, nbt.getType().toUpperCase());
+    }
+
+    /**
+     * MMOItems required-level stat id is "LEVEL" (NBT {@code MMOITEMS_LEVEL}),
+     * not "REQUIRED_LEVEL". Compared against the editing pet's level.
+     */
+    private boolean meetsPetLevelRequirement(PetData pet, ItemStack item) {
+        int required = getRequiredItemLevel(item);
+        return required <= 0 || pet.getLevel() >= required;
+    }
+
+    private int getRequiredItemLevel(ItemStack item) {
+        try {
+            NBTItem nbt = NBTItem.get(item);
+            // Official MMOItems path used by RequiredLevel#canUse
+            if (nbt.hasTag("MMOITEMS_LEVEL")) {
+                int v = nbt.getInteger("MMOITEMS_LEVEL");
+                if (v > 0) return v;
+            }
+            double fromStat = nbt.getStat("LEVEL");
+            if (fromStat > 0) return (int) Math.ceil(fromStat);
+            // Legacy / mistaken key fallback
+            double legacy = nbt.getStat("REQUIRED_LEVEL");
+            if (legacy > 0) return (int) Math.ceil(legacy);
+        } catch (Exception ignored) {
+        }
+        return 0;
     }
 }

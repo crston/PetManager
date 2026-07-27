@@ -1,12 +1,11 @@
 # PetManager Ultimate Configuration
 system:
-  # 기본 언어 설정 (ko_kr 또는 en_us)
-  default-locale: "en_us"
-  # 데이터 자동 저장 간격 (초 단위, 300초 = 5분)
+  default-locale: "ko_kr"
   auto-save-interval: 300
+  # Nexo glyph/char prepended to equipment GUI title (empty to disable)
+  equipment-gui-glyph: "ꐀ"
 
 storage:
-  # 데이터 저장 방식: YAML, MYSQL, SQLITE
   type: YAML
 
 database:
@@ -20,42 +19,42 @@ database:
 gui:
   main:
     size: 27
-  # 펫 장비창 레이아웃 설정
+  # Simple doll layout: vertical armor + right accessories
+  # Background / labels come from Nexo resource pack glyph.
   equipment:
     layout:
       head:
-        slot: 10
+        slot: 11
         id: "HEAD"
         allowed-types:
           - "HELMET"
           - "ACCESSORY"
       chest:
-        slot: 19
+        slot: 20
         id: "CHEST"
         allowed-types:
           - "ARMOR"
           - "CHESTPLATE"
       legs:
-        slot: 11
+        slot: 22
         id: "LEGS"
         allowed-types:
           - "LEGGINGS"
       feet:
-        slot: 20
+        slot: 23
         id: "FEET"
         allowed-types:
           - "BOOTS"
-
-      # === [ 우측: 악세서리 구역 ] ===
       necklace:
         slot: 15
         id: "NECKLACE"
         allowed-types:
-          - "MUSKET"
+          - "NECKLACE"
           - "ACCESSORY"
+          - "AMULET"
       ring_1:
         slot: 16
-        id: "RING"
+        id: "RING_1"
         allowed-types:
           - "RING"
       artifact:
@@ -66,21 +65,19 @@ gui:
           - "ARTIFACT"
       ring_2:
         slot: 25
+        id: "RING_2"
+        allowed-types:
+          - "RING"
+      # Shared RING type lookup for pets that list only "RING"
+      ring:
+        slot: -1
         id: "RING"
         allowed-types:
           - "RING"
 
-# MMOItems 스탯 매핑 설정
-# MMOItems 아이템의 어떤 스탯을 펫 능력치로 적용할지 결정합니다.
 stats-mapping:
-  # 펫 체력 (기본값: MAX_HEALTH)
   health: "MAX_HEALTH"
-  
-  # 펫 공격력 (기본값: ATTACK_DAMAGE)
-  # 커스텀 스탯을 사용하려면 여기서 키값을 변경하세요 (예: CUSTOM_PET_DAMAGE)
   damage: "ATTACK_DAMAGE"
-  
-  # 펫 이동속도 (기본값: MOVEMENT_SPEED)
   speed: "MOVEMENT_SPEED"
 
 gameplay:

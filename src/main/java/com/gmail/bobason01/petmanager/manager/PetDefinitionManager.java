@@ -38,17 +38,15 @@ public class PetDefinitionManager {
             for (String key : guiSection.getKeys(false)) {
                 int slot = guiSection.getInt(key + ".slot");
                 String id = guiSection.getString(key + ".id");
+                if (id == null) continue;
 
-                slotIdMap.put(slot, id);
+                // slot < 0 = type alias only (e.g. RING shared lookup), not a GUI cell
+                if (slot >= 0) slotIdMap.put(slot, id);
 
-                // MMOItems Allowed Types 로드
                 List<String> types = guiSection.getStringList(key + ".allowed-types");
                 if (!types.isEmpty()) {
-                    // 대문자로 변환하여 Set에 저장 (빠른 검색 및 중복 방지)
                     Set<String> typeSet = slotAllowedTypes.computeIfAbsent(id, k -> new HashSet<>());
-                    for (String t : types) {
-                        typeSet.add(t.toUpperCase());
-                    }
+                    for (String t : types) typeSet.add(t.toUpperCase());
                 }
             }
         }
@@ -95,7 +93,7 @@ public class PetDefinitionManager {
                                 cmdDef.action = cmdSec.getString("action", "");
                                 cmdDef.cooldownSeconds = cmdSec.getLong("cooldown-seconds", 0);
                                 cmdDef.chance = cmdSec.getDouble("chance", 1.0);
-                                cmdDef.modeRequired = PetAiMode.valueOf(cmdSec.getString("mode-required", "PASSIVE").toUpperCase());
+                                cmdDef.modeRequired = PetAiMode.fromString(cmdSec.getString("mode-required", "DEFENSIVE"));
 
                                 def.customCommands.put(alias, cmdDef);
                             }
@@ -138,13 +136,20 @@ public class PetDefinitionManager {
      * @return 허용 여부 (설정이 없으면 기본 허용)
      */
     public boolean isTypeAllowed(String slotId, String mmoItemType) {
-        // 설정된 제한이 없으면 모든 아이템 허용
-        if (!slotAllowedTypes.containsKey(slotId)) return true;
-
-        // MMOItem이 아닌 경우(null) 혹은 타입이 안 맞는 경우 차단
+        Set<String> types = slotAllowedTypes.get(slotId);
+        if (types == null && slotId != null && slotId.startsWith("RING")) {
+            types = slotAllowedTypes.get("RING");
+        }
+        if (types == null) return true;
         if (mmoItemType == null) return false;
+        return types.contains(mmoItemType.toUpperCase());
+    }
 
-        return slotAllowedTypes.get(slotId).contains(mmoItemType.toUpperCase());
+    /** True if this pet may use the equipment slot (RING allows RING_1/RING_2). */
+    public boolean isSlotAllowed(PetDefinition def, String slotId) {
+        if (def == null || def.allowedSlots == null || slotId == null) return false;
+        if (def.allowedSlots.contains(slotId)) return true;
+        return slotId.startsWith("RING") && def.allowedSlots.contains("RING");
     }
 
     public PetDefinition getDefinition(String petId) { return definitions.get(petId); }

@@ -8,6 +8,8 @@ import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
+import java.util.List;
+
 public class PetAdminCommand implements CommandExecutor {
     private final PetManager plugin;
     public PetAdminCommand(PetManager plugin) { this.plugin = plugin; }
@@ -71,6 +73,44 @@ public class PetAdminCommand implements CommandExecutor {
             double amt = Double.parseDouble(args[2]);
             plugin.getPetController().addExp(target, activePet, amt);
             plugin.getLocaleManager().sendMessage(sender, "command-exp-given", amt);
+            return true;
+        }
+
+        if (sub.equals("revive")) {
+            if (args.length < 2) {
+                plugin.getLocaleManager().sendMessage(sender, "command-usage-revive");
+                return true;
+            }
+            Player target = Bukkit.getPlayer(args[1]);
+            if (target == null) {
+                plugin.getLocaleManager().sendMessage(sender, "command-player-not-found");
+                return true;
+            }
+
+            List<PetData> pets = plugin.getPetStorageManager().getPets(target.getUniqueId());
+            PetData revived = null;
+            int count = 0;
+            for (PetData pet : pets) {
+                if (!pet.isDead()) continue;
+                pet.setDeathTime(0);
+                count++;
+                if (revived == null) revived = pet;
+            }
+
+            if (count == 0) {
+                plugin.getLocaleManager().sendMessage(sender, "command-pet-not-dead");
+                return true;
+            }
+
+            plugin.getPetStorageManager().markDirty(target.getUniqueId());
+            plugin.getPetStorageManager().saveUserData(target.getUniqueId());
+
+            // Spawn one revived pet if none is out
+            if (revived != null && plugin.getPetController().getPetEntity(target) == null) {
+                plugin.getPetController().spawnPet(target, revived);
+            }
+
+            plugin.getLocaleManager().sendMessage(sender, "command-pet-revived", target.getName(), count);
             return true;
         }
 
