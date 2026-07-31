@@ -49,7 +49,9 @@ public class PetEquipmentGui implements Listener {
 
         // Info center (pet name)
         inv.setItem(INFO_SLOT, createSystemItem(Material.NAME_TAG, "§a" + data.getPetName(),
-                "§7Lv." + data.getLevel()));
+                plugin.getLocaleManager().getMessage(player.getLocale(), "gui-lore-level")
+                        .replace("{0}", String.valueOf(data.getLevel()))
+                        .replace("{1}", String.valueOf((int) data.getCurrentExp()))));
 
         for (Map.Entry<Integer, String> entry : slotMap.entrySet()) {
             int slot = entry.getKey();

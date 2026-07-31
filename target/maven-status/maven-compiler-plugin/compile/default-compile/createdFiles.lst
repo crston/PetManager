@@ -1,2 +1,6 @@
 com\gmail\bobason01\petmanager\gui\GuiHolder$Type.class
+com\gmail\bobason01\petmanager\model\ExpeditionDefinition.class
+com\gmail\bobason01\petmanager\model\ExpeditionDefinition$RewardEntry.class
 com\gmail\bobason01\petmanager\gui\GuiHolder.class
+com\gmail\bobason01\petmanager\gui\MainMenuLiveUpdater.class
+com\gmail\bobason01\petmanager\gui\ExpeditionGui.class

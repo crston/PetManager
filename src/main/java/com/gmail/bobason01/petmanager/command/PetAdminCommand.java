@@ -32,6 +32,7 @@ public class PetAdminCommand implements CommandExecutor {
             plugin.reloadConfig();
             plugin.getLocaleManager().loadLocales();
             plugin.getPetDefinitionManager().loadConfig();
+            plugin.getExpeditionManager().reload();
             plugin.getLocaleManager().sendMessage(sender, "command-reload");
             return true;
         }

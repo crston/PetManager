@@ -2,7 +2,9 @@ package com.gmail.bobason01.petmanager.model;
 
 import org.bukkit.inventory.ItemStack;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -14,6 +16,9 @@ public class PetData {
     private String petName;
     private boolean isSpawned;
     private long expeditionEndTime;
+    private String expeditionId;
+    private List<String> expeditionOffers = new ArrayList<>();
+    private long expeditionCooldownUntil;
     private long deathTime;
     private int level;
     private double currentExp;
@@ -40,6 +45,9 @@ public class PetData {
         this.isSpawned = false;
         this.deathTime = 0;
         this.expeditionEndTime = 0;
+        this.expeditionId = null;
+        this.expeditionOffers = new ArrayList<>();
+        this.expeditionCooldownUntil = 0;
         this.level = 1;
         this.currentExp = 0;
         this.availablePoints = 0;
@@ -55,12 +63,24 @@ public class PetData {
                    long expeditionEndTime, long deathTime, PetAiMode aiMode,
                    int availablePoints, int statHealth, int statDamage, int statSpeed,
                    Map<String, Long> skillCooldowns) {
+        this(ownerUuid, petId, petName, level, currentExp, expeditionEndTime, null,
+                null, 0, deathTime, aiMode, availablePoints, statHealth, statDamage, statSpeed, skillCooldowns);
+    }
+
+    public PetData(UUID ownerUuid, String petId, String petName, int level, double currentExp,
+                   long expeditionEndTime, String expeditionId, List<String> expeditionOffers,
+                   long expeditionCooldownUntil, long deathTime, PetAiMode aiMode,
+                   int availablePoints, int statHealth, int statDamage, int statSpeed,
+                   Map<String, Long> skillCooldowns) {
         this.ownerUuid = ownerUuid;
         this.petId = petId;
         this.petName = petName;
         this.level = level;
         this.currentExp = currentExp;
         this.expeditionEndTime = expeditionEndTime;
+        this.expeditionId = expeditionId;
+        this.expeditionOffers = expeditionOffers != null ? new ArrayList<>(expeditionOffers) : new ArrayList<>();
+        this.expeditionCooldownUntil = expeditionCooldownUntil;
         this.deathTime = deathTime;
         this.aiMode = aiMode;
         this.availablePoints = availablePoints;
@@ -82,6 +102,17 @@ public class PetData {
     public void setSpawned(boolean spawned) { this.isSpawned = spawned; }
     public long getExpeditionEndTime() { return expeditionEndTime; }
     public void setExpeditionEndTime(long expeditionEndTime) { this.expeditionEndTime = expeditionEndTime; }
+    public String getExpeditionId() { return expeditionId; }
+    public void setExpeditionId(String expeditionId) { this.expeditionId = expeditionId; }
+    public List<String> getExpeditionOffers() { return expeditionOffers; }
+    public void setExpeditionOffers(List<String> expeditionOffers) {
+        this.expeditionOffers = expeditionOffers != null ? new ArrayList<>(expeditionOffers) : new ArrayList<>();
+    }
+    public void clearExpeditionOffers() { this.expeditionOffers.clear(); }
+    public long getExpeditionCooldownUntil() { return expeditionCooldownUntil; }
+    public void setExpeditionCooldownUntil(long expeditionCooldownUntil) {
+        this.expeditionCooldownUntil = expeditionCooldownUntil;
+    }
     public long getDeathTime() { return deathTime; }
     public void setDeathTime(long deathTime) { this.deathTime = deathTime; }
     public int getLevel() { return level; }

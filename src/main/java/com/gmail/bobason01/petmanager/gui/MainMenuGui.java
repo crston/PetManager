@@ -41,66 +41,99 @@ public class MainMenuGui implements Listener {
 
         for (int i = 0; i < pets.size(); i++) {
             if (i >= size) break;
-            PetData pet = pets.get(i);
-            PetDefinition def = plugin.getPetDefinitionManager().getDefinition(pet.getPetId());
-            if (def == null) continue;
+            ItemStack item = buildPetIcon(player, pets.get(i));
+            if (item != null) inv.setItem(i, item);
+        }
+        player.openInventory(inv);
+    }
 
-            ItemStack item = new ItemStack(def.iconMaterial != null ? def.iconMaterial : Material.PAPER);
-            ItemMeta meta = item.getItemMeta();
-            if (meta == null) continue;
+    /** In-place slot refresh for live timers — no inventory reopen. */
+    void refreshSlot(Player player, Inventory inv, int slot, PetData pet) {
+        ItemStack current = inv.getItem(slot);
+        ItemStack rebuilt = buildPetIcon(player, pet);
+        if (rebuilt == null) return;
+        if (current != null && current.getType() == rebuilt.getType()) {
+            current.setItemMeta(rebuilt.getItemMeta());
+            inv.setItem(slot, current);
+        } else {
+            inv.setItem(slot, rebuilt);
+        }
+    }
 
-            meta.setDisplayName(ChatColor.translateAlternateColorCodes('&', "&a" + pet.getPetName()));
-            if (def.iconCustomModelData > 0) meta.setCustomModelData(def.iconCustomModelData);
+    ItemStack buildPetIcon(Player player, PetData pet) {
+        PetDefinition def = plugin.getPetDefinitionManager().getDefinition(pet.getPetId());
+        if (def == null) return null;
 
-            List<String> lore = new ArrayList<>();
-            if (def.iconLore != null) {
-                for (String s : def.iconLore) lore.add(ChatColor.translateAlternateColorCodes('&', s));
-                if (!def.iconLore.isEmpty()) lore.add("");
+        ItemStack item = new ItemStack(def.iconMaterial != null ? def.iconMaterial : Material.PAPER);
+        ItemMeta meta = item.getItemMeta();
+        if (meta == null) return null;
+
+        meta.setDisplayName(ChatColor.translateAlternateColorCodes('&', "&a" + pet.getPetName()));
+        if (def.iconCustomModelData > 0) meta.setCustomModelData(def.iconCustomModelData);
+
+        List<String> lore = new ArrayList<>(16);
+        if (def.iconLore != null) {
+            for (String s : def.iconLore) lore.add(ChatColor.translateAlternateColorCodes('&', s));
+            if (!def.iconLore.isEmpty()) lore.add("");
+        }
+        lore.add(plugin.getLocaleManager().getMessage(player.getLocale(), "gui-lore-level")
+                .replace("{0}", String.valueOf(pet.getLevel()))
+                .replace("{1}", String.valueOf((int) pet.getCurrentExp())));
+        if (pet.getAvailablePoints() > 0) {
+            lore.add(plugin.getLocaleManager().getMessage(player.getLocale(), "gui-lore-points")
+                    .replace("{0}", String.valueOf(pet.getAvailablePoints())));
+        }
+        lore.add("");
+        lore.add(plugin.getLocaleManager().getMessage(player.getLocale(), "gui-lore-status")
+                .replace("{0}", getStatusString(player, pet)));
+        lore.add(plugin.getLocaleManager().getMessage(player.getLocale(), "gui-lore-ai")
+                .replace("{0}", plugin.getLocaleManager().getMessage(player.getLocale(), pet.getAiMode().getNameKey())));
+        lore.add("");
+
+        long now = System.currentTimeMillis();
+        if (pet.isOnExpedition()) {
+            long leftMs = pet.getExpeditionEndTime() - now;
+            var dest = plugin.getExpeditionManager().getDestination(pet.getExpeditionId());
+            String destName = dest != null
+                    ? plugin.getExpeditionManager().color(dest.getDisplayName())
+                    : pet.getExpeditionId();
+            if (destName != null) {
+                lore.add(plugin.getLocaleManager().getMessage(player.getLocale(), "gui-lore-expedition-dest")
+                        .replace("{0}", destName));
             }
-            lore.add(plugin.getLocaleManager().getMessage(player.getLocale(), "gui-lore-level")
-                    .replace("{0}", String.valueOf(pet.getLevel()))
-                    .replace("{1}", String.valueOf((int) pet.getCurrentExp())));
-            if (pet.getAvailablePoints() > 0) {
-                lore.add(plugin.getLocaleManager().getMessage(player.getLocale(), "gui-lore-points")
-                        .replace("{0}", String.valueOf(pet.getAvailablePoints())));
-            }
-            lore.add("");
-            lore.add(plugin.getLocaleManager().getMessage(player.getLocale(), "gui-lore-status")
-                    .replace("{0}", getStatusString(player, pet)));
-            lore.add(plugin.getLocaleManager().getMessage(player.getLocale(), "gui-lore-ai")
-                    .replace("{0}", plugin.getLocaleManager().getMessage(player.getLocale(), pet.getAiMode().getNameKey())));
-            lore.add("");
-
-            if (pet.isOnExpedition()) {
-                long left = pet.getExpeditionEndTime() - System.currentTimeMillis();
-                if (left <= 0) lore.add(plugin.getLocaleManager().getMessage(player.getLocale(), "gui-lore-expedition-done"));
-                else {
-                    lore.add(plugin.getLocaleManager().getMessage(player.getLocale(), "gui-lore-expedition-ing")
-                            .replace("{0}", String.valueOf(left / 60000)));
-                    lore.add(plugin.getLocaleManager().getMessage(player.getLocale(), "gui-lore-expedition-cancel"));
-                }
-            } else if (pet.isDead()) {
-                long leftSec = Math.max(0, (pet.getDeathTime() - System.currentTimeMillis()) / 1000L);
-                lore.add(plugin.getLocaleManager().getMessage(player.getLocale(), "gui-lore-dead-timer")
-                        .replace("{0}", String.valueOf(leftSec)));
-            } else if (pet.isSpawned()) {
-                lore.add(plugin.getLocaleManager().getMessage(player.getLocale(), "gui-lore-click-despawn"));
+            if (leftMs <= 0) {
+                lore.add(plugin.getLocaleManager().getMessage(player.getLocale(), "gui-lore-expedition-done"));
             } else {
-                lore.add(plugin.getLocaleManager().getMessage(player.getLocale(), "gui-lore-click-spawn"));
+                long leftSec = Math.max(1L, (leftMs + 999L) / 1000L);
+                lore.add(plugin.getLocaleManager().getMessage(player.getLocale(), "gui-lore-expedition-ing")
+                        .replace("{0}", String.valueOf(leftSec)));
+                lore.add(plugin.getLocaleManager().getMessage(player.getLocale(), "gui-lore-expedition-cancel"));
             }
+        } else if (pet.isDead()) {
+            long leftSec = Math.max(0L, (pet.getDeathTime() - now + 999L) / 1000L);
+            lore.add(plugin.getLocaleManager().getMessage(player.getLocale(), "gui-lore-dead-timer")
+                    .replace("{0}", String.valueOf(leftSec)));
+        } else if (pet.isSpawned()) {
+            lore.add(plugin.getLocaleManager().getMessage(player.getLocale(), "gui-lore-click-despawn"));
+        } else {
+            lore.add(plugin.getLocaleManager().getMessage(player.getLocale(), "gui-lore-click-spawn"));
+        }
 
-            if (!pet.isOnExpedition()) {
+        if (!pet.isOnExpedition() && !pet.isDead()) {
+            if (plugin.getExpeditionManager().isOnCancelCooldown(pet)) {
+                lore.add(plugin.getLocaleManager().getMessage(player.getLocale(), "gui-lore-expedition-cooldown")
+                        .replace("{0}", String.valueOf(
+                                plugin.getExpeditionManager().getCancelCooldownRemainingSeconds(pet))));
+            } else {
                 lore.add(plugin.getLocaleManager().getMessage(player.getLocale(), "gui-lore-click-expedition"));
             }
+        }
             lore.add("");
-            lore.add(plugin.getLocaleManager().getMessage(player.getLocale(), "gui-lore-guide-stat"));
             lore.add(plugin.getLocaleManager().getMessage(player.getLocale(), "gui-lore-guide-menu"));
 
             meta.setLore(lore);
-            item.setItemMeta(meta);
-            inv.setItem(i, item);
-        }
-        player.openInventory(inv);
+        item.setItemMeta(meta);
+        return item;
     }
 
     private String getStatusString(Player p, PetData pet) {
@@ -133,8 +166,7 @@ public class MainMenuGui implements Listener {
 
         if (event.isShiftClick()) {
             if (pet.isDead() || pet.isOnExpedition()) return;
-            if (event.isLeftClick()) new PetStatGui(plugin).open(player, pet);
-            else if (event.isRightClick()) new PetMenuGui(plugin).open(player, pet);
+            new PetMenuGui(plugin).open(player, pet);
             return;
         }
 
@@ -150,8 +182,7 @@ public class MainMenuGui implements Listener {
                 else plugin.getExpeditionManager().claimReward(player, pet);
                 open(player);
             } else if (!pet.isDead()) {
-                plugin.getExpeditionManager().sendExpedition(player, pet);
-                player.closeInventory();
+                new ExpeditionGui(plugin).open(player, pet);
             }
         }
     }

@@ -82,5 +82,532 @@ stats-mapping:
 
 gameplay:
   expedition:
+    # How many destinations appear in the selection GUI
+    offer-count: 3
+    # Cooldown after canceling before the pet can expedition again (seconds)
+    cancel-cooldown-seconds: 120
+    # Fallback values used when a destination omits them
     default-time: 300
     base-reward-exp: 50
+    destinations:
+      forest:
+        display-name: "&a숲 원정"
+        lore:
+          - "&7평화로운 숲을 탐험합니다."
+        icon: OAK_SAPLING
+        duration-seconds: 180
+        weight: 40
+        min-level: 1
+        reward-exp: 40
+        reward-exp-per-level: 3
+        rewards:
+          - material: BONE
+            amount: 3
+            amount-max: 5
+            chance: 70
+            guaranteed: true
+          - material: APPLE
+            amount: 2
+            chance: 40
+          - material: EMERALD
+            amount: 1
+            chance: 8
+      plains:
+        display-name: "&e평원 원정"
+        lore:
+          - "&7넓은 평원을 누빕니다."
+        icon: WHEAT
+        duration-seconds: 200
+        weight: 38
+        min-level: 1
+        reward-exp: 42
+        reward-exp-per-level: 3
+        rewards:
+          - material: WHEAT
+            amount: 4
+            amount-max: 8
+            chance: 70
+            guaranteed: true
+          - material: BREAD
+            amount: 2
+            chance: 40
+          - material: GOLDEN_CARROT
+            amount: 1
+            chance: 10
+      beach:
+        display-name: "&b해변 원정"
+        lore:
+          - "&7모래사장과 파도를 따라갑니다."
+        icon: KELP
+        duration-seconds: 210
+        weight: 34
+        min-level: 1
+        reward-exp: 45
+        reward-exp-per-level: 3
+        rewards:
+          - material: SAND
+            amount: 8
+            amount-max: 16
+            chance: 75
+            guaranteed: true
+          - material: PRISMARINE_SHARD
+            amount: 1
+            amount-max: 3
+            chance: 25
+          - material: NAUTILUS_SHELL
+            amount: 1
+            chance: 5
+      village:
+        display-name: "&6마을 원정"
+        lore:
+          - "&7인근 마을을 둘러봅니다."
+        icon: EMERALD
+        duration-seconds: 220
+        weight: 32
+        min-level: 1
+        reward-exp: 48
+        reward-exp-per-level: 3
+        rewards:
+          - material: BREAD
+            amount: 2
+            amount-max: 4
+            chance: 70
+            guaranteed: true
+          - material: EMERALD
+            amount: 1
+            chance: 20
+          - material: MAP
+            amount: 1
+            chance: 8
+      cave:
+        display-name: "&8동굴 원정"
+        lore:
+          - "&7얕은 동굴을 탐색합니다."
+        icon: COBBLESTONE
+        duration-seconds: 240
+        weight: 30
+        min-level: 2
+        reward-exp: 55
+        reward-exp-per-level: 3
+        rewards:
+          - material: COBBLESTONE
+            amount: 10
+            amount-max: 20
+            chance: 80
+            guaranteed: true
+          - material: COAL
+            amount: 2
+            amount-max: 6
+            chance: 45
+          - material: IRON_NUGGET
+            amount: 3
+            amount-max: 9
+            chance: 30
+      swamp:
+        display-name: "&2습지 원정"
+        lore:
+          - "&7축축한 습지를 헤칩니다."
+        icon: LILY_PAD
+        duration-seconds: 250
+        weight: 28
+        min-level: 2
+        reward-exp: 52
+        reward-exp-per-level: 3
+        rewards:
+          - material: SLIME_BALL
+            amount: 1
+            amount-max: 3
+            chance: 55
+            guaranteed: true
+          - material: LILY_PAD
+            amount: 2
+            amount-max: 5
+            chance: 40
+          - material: VINE
+            amount: 3
+            chance: 35
+      mine:
+        display-name: "&7광산 원정"
+        lore:
+          - "&7깊은 광산에서 광물을 찾습니다."
+        icon: IRON_PICKAXE
+        duration-seconds: 300
+        weight: 26
+        min-level: 3
+        reward-exp: 60
+        reward-exp-per-level: 4
+        rewards:
+          - material: COBBLESTONE
+            amount: 8
+            amount-max: 16
+            chance: 80
+            guaranteed: true
+          - material: IRON_INGOT
+            amount: 1
+            amount-max: 3
+            chance: 35
+          - material: GOLD_INGOT
+            amount: 1
+            amount-max: 2
+            chance: 20
+          - material: DIAMOND
+            amount: 1
+            chance: 5
+      desert:
+        display-name: "&e사막 원정"
+        lore:
+          - "&7뜨거운 사막을 건넙니다."
+        icon: DEAD_BUSH
+        duration-seconds: 280
+        weight: 24
+        min-level: 3
+        reward-exp: 58
+        reward-exp-per-level: 4
+        rewards:
+          - material: SAND
+            amount: 12
+            amount-max: 24
+            chance: 80
+            guaranteed: true
+          - material: CACTUS
+            amount: 2
+            amount-max: 5
+            chance: 40
+          - material: GOLD_NUGGET
+            amount: 2
+            amount-max: 6
+            chance: 22
+      jungle:
+        display-name: "&2정글 원정"
+        lore:
+          - "&7울창한 정글을 누빕니다."
+        icon: COCOA_BEANS
+        duration-seconds: 300
+        weight: 22
+        min-level: 4
+        reward-exp: 65
+        reward-exp-per-level: 4
+        rewards:
+          - material: BAMBOO
+            amount: 4
+            amount-max: 10
+            chance: 70
+            guaranteed: true
+          - material: COCOA_BEANS
+            amount: 2
+            amount-max: 6
+            chance: 45
+          - material: MELON_SLICE
+            amount: 2
+            amount-max: 4
+            chance: 35
+      river:
+        display-name: "&9강가 원정"
+        lore:
+          - "&7강을 따라 이동합니다."
+        icon: FISHING_ROD
+        duration-seconds: 260
+        weight: 24
+        min-level: 2
+        reward-exp: 50
+        reward-exp-per-level: 3
+        rewards:
+          - material: COD
+            amount: 1
+            amount-max: 3
+            chance: 60
+            guaranteed: true
+          - material: SALMON
+            amount: 1
+            amount-max: 2
+            chance: 35
+          - material: CLAY_BALL
+            amount: 2
+            amount-max: 6
+            chance: 30
+      mountain:
+        display-name: "&b산악 원정"
+        lore:
+          - "&7험준한 산을 오릅니다."
+        icon: STONE
+        duration-seconds: 360
+        weight: 20
+        min-level: 5
+        reward-exp: 90
+        reward-exp-per-level: 6
+        rewards:
+          - material: COAL
+            amount: 6
+            amount-max: 12
+            chance: 75
+            guaranteed: true
+          - material: LAPIS_LAZULI
+            amount: 2
+            amount-max: 6
+            chance: 30
+          - material: AMETHYST_SHARD
+            amount: 1
+            amount-max: 3
+            chance: 18
+          - material: DIAMOND
+            amount: 1
+            chance: 8
+      snow:
+        display-name: "&f설원 원정"
+        lore:
+          - "&7눈 덮인 벌판을 가로지릅니다."
+        icon: SNOWBALL
+        duration-seconds: 340
+        weight: 18
+        min-level: 5
+        reward-exp: 85
+        reward-exp-per-level: 5
+        rewards:
+          - material: SNOWBALL
+            amount: 8
+            amount-max: 16
+            chance: 80
+            guaranteed: true
+          - material: ICE
+            amount: 2
+            amount-max: 6
+            chance: 40
+          - material: RABBIT_HIDE
+            amount: 1
+            amount-max: 3
+            chance: 25
+      ruins:
+        display-name: "&5폐허 원정"
+        lore:
+          - "&7고대 폐허를 수색합니다."
+        icon: MOSSY_COBBLESTONE
+        duration-seconds: 380
+        weight: 16
+        min-level: 6
+        reward-exp: 100
+        reward-exp-per-level: 5
+        rewards:
+          - material: EXPERIENCE_BOTTLE
+            amount: 2
+            amount-max: 4
+            chance: 55
+            guaranteed: true
+          - material: BOOK
+            amount: 1
+            amount-max: 3
+            chance: 40
+          - material: EMERALD
+            amount: 1
+            amount-max: 2
+            chance: 25
+          - material: NETHERITE_SCRAP
+            amount: 1
+            chance: 3
+      mesa:
+        display-name: "&6악지 원정"
+        lore:
+          - "&7붉은 악지 지대를 탐험합니다."
+        icon: RED_SAND
+        duration-seconds: 350
+        weight: 15
+        min-level: 6
+        reward-exp: 95
+        reward-exp-per-level: 5
+        rewards:
+          - material: RED_SAND
+            amount: 10
+            amount-max: 20
+            chance: 80
+            guaranteed: true
+          - material: TERRACOTTA
+            amount: 4
+            amount-max: 8
+            chance: 45
+          - material: GOLD_INGOT
+            amount: 1
+            amount-max: 2
+            chance: 18
+      mushroom:
+        display-name: "&d버섯섬 원정"
+        lore:
+          - "&7거대한 버섯 지대를 탐험합니다."
+        icon: RED_MUSHROOM
+        duration-seconds: 320
+        weight: 14
+        min-level: 7
+        reward-exp: 105
+        reward-exp-per-level: 5
+        rewards:
+          - material: RED_MUSHROOM
+            amount: 3
+            amount-max: 6
+            chance: 70
+            guaranteed: true
+          - material: BROWN_MUSHROOM
+            amount: 3
+            amount-max: 6
+            chance: 70
+          - material: MYCELIUM
+            amount: 1
+            chance: 8
+      ocean:
+        display-name: "&3심해 원정"
+        lore:
+          - "&7깊은 바다를 헤엄칩니다."
+        icon: HEART_OF_THE_SEA
+        duration-seconds: 400
+        weight: 12
+        min-level: 8
+        reward-exp: 120
+        reward-exp-per-level: 6
+        rewards:
+          - material: PRISMARINE_CRYSTALS
+            amount: 2
+            amount-max: 5
+            chance: 50
+            guaranteed: true
+          - material: PRISMARINE_SHARD
+            amount: 2
+            amount-max: 6
+            chance: 45
+          - material: HEART_OF_THE_SEA
+            amount: 1
+            chance: 3
+      nether:
+        display-name: "&c네더 원정"
+        lore:
+          - "&7지옥의 문을 넘어갑니다."
+        icon: NETHERRACK
+        duration-seconds: 480
+        weight: 10
+        min-level: 10
+        reward-exp: 150
+        reward-exp-per-level: 8
+        rewards:
+          - material: NETHERRACK
+            amount: 12
+            amount-max: 24
+            chance: 80
+            guaranteed: true
+          - material: QUARTZ
+            amount: 2
+            amount-max: 6
+            chance: 40
+          - material: GOLD_INGOT
+            amount: 1
+            amount-max: 3
+            chance: 25
+          - material: ANCIENT_DEBRIS
+            amount: 1
+            chance: 4
+      fortress:
+        display-name: "&4요새 원정"
+        lore:
+          - "&7네더 요새를 잠입합니다."
+        icon: NETHER_BRICK
+        duration-seconds: 520
+        weight: 8
+        min-level: 12
+        reward-exp: 170
+        reward-exp-per-level: 9
+        rewards:
+          - material: NETHER_BRICK
+            amount: 6
+            amount-max: 12
+            chance: 70
+            guaranteed: true
+          - material: BLAZE_ROD
+            amount: 1
+            amount-max: 2
+            chance: 20
+          - material: MAGMA_CREAM
+            amount: 1
+            amount-max: 3
+            chance: 25
+          - material: WITHER_SKELETON_SKULL
+            amount: 1
+            chance: 2
+      dungeon:
+        display-name: "&c던전 원정"
+        lore:
+          - "&7위험한 던전을 탐사합니다."
+        icon: IRON_SWORD
+        duration-seconds: 540
+        weight: 9
+        min-level: 10
+        reward-exp: 140
+        reward-exp-per-level: 8
+        rewards:
+          - material: BONE
+            amount: 5
+            amount-max: 10
+            chance: 80
+            guaranteed: true
+          - material: ROTTEN_FLESH
+            amount: 4
+            chance: 50
+          - material: GOLDEN_APPLE
+            amount: 1
+            chance: 12
+          - material: DIAMOND
+            amount: 1
+            amount-max: 2
+            chance: 15
+            name: "&b원정의 다이아"
+            lore:
+              - "&7던전에서 발견한 보석"
+          - material: ENCHANTED_GOLDEN_APPLE
+            amount: 1
+            chance: 2
+      end:
+        display-name: "&5엔드 원정"
+        lore:
+          - "&7끝의 세계를 엿봅니다."
+        icon: ENDER_PEARL
+        duration-seconds: 600
+        weight: 6
+        min-level: 15
+        reward-exp: 200
+        reward-exp-per-level: 10
+        rewards:
+          - material: ENDER_PEARL
+            amount: 1
+            amount-max: 3
+            chance: 55
+            guaranteed: true
+          - material: CHORUS_FRUIT
+            amount: 2
+            amount-max: 5
+            chance: 40
+          - material: END_ROD
+            amount: 1
+            chance: 10
+          - material: SHULKER_SHELL
+            amount: 1
+            chance: 3
+      stronghold:
+        display-name: "&8지하요새 원정"
+        lore:
+          - "&7잊힌 요새의 심부를 탐사합니다."
+        icon: END_PORTAL_FRAME
+        duration-seconds: 660
+        weight: 5
+        min-level: 18
+        reward-exp: 220
+        reward-exp-per-level: 12
+        rewards:
+          - material: IRON_INGOT
+            amount: 3
+            amount-max: 8
+            chance: 60
+            guaranteed: true
+          - material: ENDER_EYE
+            amount: 1
+            chance: 15
+          - material: DIAMOND
+            amount: 1
+            amount-max: 2
+            chance: 20
+          - material: ENCHANTED_BOOK
+            amount: 1
+            chance: 8

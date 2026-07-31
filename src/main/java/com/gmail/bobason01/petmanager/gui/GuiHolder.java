@@ -7,7 +7,7 @@ import org.bukkit.inventory.InventoryHolder;
 public final class GuiHolder implements InventoryHolder {
 
     public enum Type {
-        MAIN, MENU, STAT, EQUIPMENT, STORAGE
+        MAIN, MENU, STAT, EQUIPMENT, STORAGE, EXPEDITION
     }
 
     private final Type type;

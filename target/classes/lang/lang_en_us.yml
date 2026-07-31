@@ -48,11 +48,12 @@ gui-lore-ai: "&7AI {0}"
 gui-lore-click-spawn: "&eLeft-click · Summon"
 gui-lore-click-despawn: "&eLeft-click · Despawn"
 gui-lore-click-expedition: "&6Right-click · Expedition"
-gui-lore-guide-stat: "&8Shift+Left · Stats"
-gui-lore-guide-menu: "&8Shift+Right · Menu"
-gui-lore-expedition-ing: "&6On expedition · {0}m"
-gui-lore-expedition-done: "&aDone · Click to claim"
-gui-lore-expedition-cancel: "&cClick · Cancel"
+gui-lore-guide-menu: "&8Shift · Menu"
+gui-lore-expedition-ing: "&6On expedition · {0}s"
+gui-lore-expedition-done: "&aDone · Claim reward"
+gui-lore-expedition-cancel: "&cRight-click · Cancel"
+gui-lore-expedition-dest: "&6Destination {0}"
+gui-lore-expedition-cooldown: "&cExpedition cooldown · {0}s"
 gui-lore-dead-timer: "&cRevive in {0}s"
 
 # Status
@@ -61,55 +62,83 @@ gui-status-dead: "&cDead"
 gui-status-spawned: "&aSpawned"
 gui-status-standby: "&7Idle"
 gui-equip-blocked: "&cLocked"
+gui-back: "&cBack"
 
 # Stat GUI
 stat-points-name: "&ePoints {0}"
 stat-points-lore:
-  - "&7Click to upgrade"
+  - "&7Remaining points"
 stat-health-name: "&cHealth"
 stat-health-lore:
   - "&7Now &a{2}"
   - "&7Spent &f{0} &8(+{1})"
-  - "&eClick"
 stat-damage-name: "&6Damage"
 stat-damage-lore:
   - "&7Now &a{2}"
   - "&7Spent &f{0} &8(+{1})"
-  - "&eClick"
 stat-speed-name: "&bSpeed"
 stat-speed-lore:
   - "&7Now &a{2}"
   - "&7Spent &f{0} &8(+{1})"
-  - "&eClick"
 
 # Menu
 menu-ai-name: "&eAI"
 menu-ai-lore:
-  - "&7Mode &f{0}"
+  - "&7{0}"
   - "{1}"
-  - "&eClick · Switch"
+menu-stat-name: "&bStats"
+menu-stat-lore:
+  - "&7Spend points"
+menu-rename-name: "&eRename"
+menu-rename-lore:
+  - "&7Now &f{0}"
 menu-equip-lore:
-  - "&7Equip gear"
+  - "&7Manage gear"
 menu-storage-lore:
-  - "&7Store items"
+  - "&7Storage"
 menu-despawn-name: "&cDespawn"
 menu-despawn-lore:
-  - "&7Despawn pet"
+  - "&7Despawn active pet"
+
+# Rename
+rename-prompt: "&7Type a new name in chat. &8Cancel · cancel"
+rename-success: "&aRenamed · &f{0}"
+rename-cancelled: "&7Rename canceled."
+rename-invalid: "&cInvalid name."
+rename-too-long: "&cMax {0} characters."
 
 # AI
 ai-mode-defensive: "&eDefense"
-ai-desc-defensive: "&7Retaliate when you or the pet is hit"
+ai-desc-defensive: "&7Retaliate when hit"
 ai-mode-aggressive: "&cAttack"
-ai-desc-aggressive: "&7Hunt nearby monsters and assist you"
+ai-desc-aggressive: "&7Hunt nearby monsters"
 ai-mode-changed: "&7AI → {0}"
 
 # Expedition
 expedition-already: "&cAlready on expedition."
 expedition-fail-spawned: "&cDespawn first."
+expedition-fail-dead: "&cDead pets cannot expedition."
 expedition-not-finished: "&cStill on expedition."
-expedition-start: "&7{0} left. &8({1}m)"
-expedition-finish: "&a{0} returned."
+expedition-start: "&7{0} → {1} departed. &8({2}s)"
+expedition-finish: "&a{0} returned from {1}. &7{2} reward(s)"
 expedition-cancel: "&c{0} expedition canceled."
+expedition-cooldown: "&cExpedition cooldown. &7{0}s left"
+expedition-cooldown-set: "&7Re-expedition cooldown: &c{0}s&7."
+expedition-none-available: "&cNo expeditions available."
+expedition-invalid: "&cInvalid expedition."
+expedition-level-required: "&cRequires pet Lv.{0}."
+
+# Expedition GUI
+gui-title-expedition: "Expedition · {0}"
+gui-expedition-duration: "&7Duration &f{0}s"
+gui-expedition-exp: "&7EXP &a{0} &8(+level×{1})"
+gui-expedition-min-level: "&7Required level &e{0}"
+gui-expedition-rewards-header: "&6Possible rewards"
+gui-expedition-reward-line: "&8- &f{0} &7x{1} &8({2}%)"
+gui-expedition-click-send: "&eDepart on this expedition"
+gui-expedition-locked: "&cLevel locked · Needs Lv.{0}"
+gui-expedition-back: "&cBack"
+gui-expedition-empty: "&8Empty"
 
 # Equipment
 equip-invalid-type: "&cWrong slot type."

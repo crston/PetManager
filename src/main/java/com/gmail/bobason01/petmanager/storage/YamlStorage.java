@@ -75,6 +75,9 @@ public class YamlStorage implements PetStorage {
                     int level = petSec.getInt("level", 1);
                     double exp = petSec.getDouble("exp", 0);
                     long expeditionEnd = petSec.getLong("expedition-end", 0);
+                    String expeditionId = petSec.getString("expedition-id", null);
+                    List<String> expeditionOffers = petSec.getStringList("expedition-offers");
+                    long expeditionCooldown = petSec.getLong("expedition-cooldown-until", 0);
                     long death = petSec.getLong("death-time", 0);
                     PetAiMode mode = PetAiMode.fromString(petSec.getString("ai-mode", "DEFENSIVE"));
 
@@ -87,7 +90,8 @@ public class YamlStorage implements PetStorage {
                     Map<String, Long> skillCooldowns = loadSkillCooldowns(petSec, "skill-cooldowns");
 
                     PetData data = new PetData(ownerId, petId, name, level, exp,
-                            expeditionEnd, death, mode,
+                            expeditionEnd, expeditionId, expeditionOffers, expeditionCooldown,
+                            death, mode,
                             availablePoints, statHealth, statDamage, statSpeed,
                             skillCooldowns);
 
@@ -166,6 +170,9 @@ public class YamlStorage implements PetStorage {
         config.set(path + "level", pet.getLevel());
         config.set(path + "exp", pet.getCurrentExp());
         config.set(path + "expedition-end", pet.getExpeditionEndTime());
+        config.set(path + "expedition-id", pet.getExpeditionId());
+        config.set(path + "expedition-offers", pet.getExpeditionOffers());
+        config.set(path + "expedition-cooldown-until", pet.getExpeditionCooldownUntil());
         config.set(path + "death-time", pet.getDeathTime());
         config.set(path + "ai-mode", pet.getAiMode().name());
         config.set(path + "points.available", pet.getAvailablePoints());

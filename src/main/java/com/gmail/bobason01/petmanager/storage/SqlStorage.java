@@ -64,6 +64,9 @@ public class SqlStorage implements PetStorage {
                 "level INTEGER DEFAULT 1, " +
                 "exp DOUBLE DEFAULT 0, " +
                 "expedition_end BIGINT DEFAULT 0, " +
+                "expedition_id VARCHAR(64), " +
+                "expedition_offers TEXT, " +
+                "expedition_cooldown BIGINT DEFAULT 0, " +
                 "death_time BIGINT DEFAULT 0, " +
                 "ai_mode VARCHAR(20) DEFAULT 'DEFENSIVE', " +
                 "points_available INTEGER DEFAULT 0, " +
@@ -76,8 +79,19 @@ public class SqlStorage implements PetStorage {
                 ");";
         try (Connection conn = dataSource.getConnection(); Statement stmt = conn.createStatement()) {
             stmt.execute(query);
+            ensureColumn(stmt, "expedition_id", "VARCHAR(64)");
+            ensureColumn(stmt, "expedition_offers", "TEXT");
+            ensureColumn(stmt, "expedition_cooldown", "BIGINT DEFAULT 0");
         } catch (SQLException e) {
             plugin.getLogger().log(Level.SEVERE, "Failed to create database table", e);
+        }
+    }
+
+    private void ensureColumn(Statement stmt, String column, String type) {
+        try {
+            stmt.execute("ALTER TABLE player_pets ADD COLUMN " + column + " " + type);
+        } catch (SQLException ignored) {
+            // Column already exists
         }
     }
 
@@ -100,7 +114,11 @@ public class SqlStorage implements PetStorage {
                 PetData data = new PetData(
                         ownerId, rs.getString("pet_id"), rs.getString("name"),
                         rs.getInt("level"), rs.getDouble("exp"),
-                        rs.getLong("expedition_end"), rs.getLong("death_time"), aiMode,
+                        rs.getLong("expedition_end"),
+                        getStringSafe(rs, "expedition_id"),
+                        parseOffers(getStringSafe(rs, "expedition_offers")),
+                        getLongSafe(rs, "expedition_cooldown"),
+                        rs.getLong("death_time"), aiMode,
                         rs.getInt("points_available"), rs.getInt("stat_health"),
                         rs.getInt("stat_damage"), rs.getInt("stat_speed"), cooldowns);
                 String invData = rs.getString("inventory_data");
@@ -152,9 +170,9 @@ public class SqlStorage implements PetStorage {
     private void insertPets(Connection conn, List<PetData> pets) throws SQLException {
         if (pets == null || pets.isEmpty()) return;
         String insertSql = "INSERT INTO player_pets (" +
-                "owner_uuid, pet_id, name, level, exp, expedition_end, death_time, ai_mode, " +
+                "owner_uuid, pet_id, name, level, exp, expedition_end, expedition_id, expedition_offers, expedition_cooldown, death_time, ai_mode, " +
                 "points_available, stat_health, stat_damage, stat_speed, " +
-                "inventory_data, equipment_data, cooldowns_data) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+                "inventory_data, equipment_data, cooldowns_data) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
         try (PreparedStatement ins = conn.prepareStatement(insertSql)) {
             for (PetData pet : pets) {
                 ins.setString(1, pet.getOwnerUuid().toString());
@@ -163,18 +181,52 @@ public class SqlStorage implements PetStorage {
                 ins.setInt(4, pet.getLevel());
                 ins.setDouble(5, pet.getCurrentExp());
                 ins.setLong(6, pet.getExpeditionEndTime());
-                ins.setLong(7, pet.getDeathTime());
-                ins.setString(8, pet.getAiMode().name());
-                ins.setInt(9, pet.getAvailablePoints());
-                ins.setInt(10, pet.getStatHealth());
-                ins.setInt(11, pet.getStatDamage());
-                ins.setInt(12, pet.getStatSpeed());
-                ins.setString(13, encodeInventoryPages(pet.getInventoryPages()));
-                ins.setString(14, encodeEquipment(pet.getEquipment()));
-                ins.setString(15, encodeCooldowns(pet.getSkillCooldowns()));
+                ins.setString(7, pet.getExpeditionId());
+                ins.setString(8, encodeOffers(pet.getExpeditionOffers()));
+                ins.setLong(9, pet.getExpeditionCooldownUntil());
+                ins.setLong(10, pet.getDeathTime());
+                ins.setString(11, pet.getAiMode().name());
+                ins.setInt(12, pet.getAvailablePoints());
+                ins.setInt(13, pet.getStatHealth());
+                ins.setInt(14, pet.getStatDamage());
+                ins.setInt(15, pet.getStatSpeed());
+                ins.setString(16, encodeInventoryPages(pet.getInventoryPages()));
+                ins.setString(17, encodeEquipment(pet.getEquipment()));
+                ins.setString(18, encodeCooldowns(pet.getSkillCooldowns()));
                 ins.addBatch();
             }
             ins.executeBatch();
+        }
+    }
+
+    private String encodeOffers(List<String> offers) {
+        if (offers == null || offers.isEmpty()) return "";
+        return String.join(",", offers);
+    }
+
+    private List<String> parseOffers(String raw) {
+        List<String> list = new ArrayList<>();
+        if (raw == null || raw.isBlank()) return list;
+        for (String part : raw.split(",")) {
+            String trimmed = part.trim();
+            if (!trimmed.isEmpty()) list.add(trimmed);
+        }
+        return list;
+    }
+
+    private String getStringSafe(ResultSet rs, String column) {
+        try {
+            return rs.getString(column);
+        } catch (SQLException e) {
+            return null;
+        }
+    }
+
+    private long getLongSafe(ResultSet rs, String column) {
+        try {
+            return rs.getLong(column);
+        } catch (SQLException e) {
+            return 0L;
         }
     }
 

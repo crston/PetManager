@@ -22,14 +22,14 @@ command-pet-revived: "&a{0}&7의 펫 &f{1}&7마리 즉시 부활."
 # 펫
 pet-spawned: "&a{0} 소환."
 pet-despawned: "&7{0} 소환 해제."
-pet-died: "&c{0} 사망. &7부활 {1}초"
+pet-died: "&c{0} 사망. &7부활 {1} 초"
 pet-mounted: "&a{0} 탑승."
 pet-unmounted: "&7{0} 탑승 해제."
 pet-not-owner: "&c내 펫이 아닙니다."
 
 # 성장
 exp-gain: "&7+&b{0} EXP"
-level-up: "&d레벨업! &f{0} &eLv.{1}"
+level-up: "&d레벨업! &f{0} &e레벨 {1}"
 stat-upgraded: "&a{0} 강화."
 stat-no-points: "&c포인트가 부족합니다."
 
@@ -41,19 +41,20 @@ menu-equip-name: "&f장비"
 menu-storage-name: "&f가방"
 
 # 목록 로어
-gui-lore-level: "&7Lv.&e{0} &8(&f{1} EXP&8)"
+gui-lore-level: "&7레벨 &e{0} &8(&f{1} EXP&8)"
 gui-lore-points: "&7포인트 &b{0}"
 gui-lore-status: "&7상태 {0}"
 gui-lore-ai: "&7AI {0}"
 gui-lore-click-spawn: "&e좌클릭 · 소환"
 gui-lore-click-despawn: "&e좌클릭 · 소환 해제"
 gui-lore-click-expedition: "&6우클릭 · 원정"
-gui-lore-guide-stat: "&8Shift+좌클릭 · 능력치"
-gui-lore-guide-menu: "&8Shift+우클릭 · 메뉴"
-gui-lore-expedition-ing: "&6원정 중 · {0}분"
-gui-lore-expedition-done: "&a원정 완료 · 클릭"
-gui-lore-expedition-cancel: "&c클릭 · 원정 취소"
-gui-lore-dead-timer: "&c부활 {0}초"
+gui-lore-guide-menu: "&8Shift · 메뉴"
+gui-lore-expedition-ing: "&6원정 중 · {0} 초"
+gui-lore-expedition-done: "&a원정 완료 · 보상 수령"
+gui-lore-expedition-cancel: "&c우클릭 · 원정 취소"
+gui-lore-expedition-dest: "&6목적지 {0}"
+gui-lore-expedition-cooldown: "&c원정 쿨타임 · {0} 초"
+gui-lore-dead-timer: "&c부활 {0} 초"
 
 # 상태
 gui-status-expedition: "&6원정"
@@ -61,56 +62,84 @@ gui-status-dead: "&c사망"
 gui-status-spawned: "&a소환"
 gui-status-standby: "&7대기"
 gui-equip-blocked: "&c잠김"
+gui-back: "&c뒤로"
 
 # 능력치 GUI
 stat-points-name: "&e포인트 {0}"
 stat-points-lore:
-  - "&7클릭으로 강화"
+  - "&7남은 포인트"
 stat-health-name: "&c체력"
 stat-health-lore:
   - "&7현재 &a{2}"
   - "&7투자 &f{0} &8(+{1})"
-  - "&e클릭"
 stat-damage-name: "&6공격"
 stat-damage-lore:
   - "&7현재 &a{2}"
   - "&7투자 &f{0} &8(+{1})"
-  - "&e클릭"
 stat-speed-name: "&b속도"
 stat-speed-lore:
   - "&7현재 &a{2}"
   - "&7투자 &f{0} &8(+{1})"
-  - "&e클릭"
 
 # 메뉴
 menu-ai-name: "&eAI"
 menu-ai-lore:
-  - "&7모드 &f{0}"
+  - "&7{0}"
   - "{1}"
-  - "&e클릭 · 전환"
+menu-stat-name: "&b능력치"
+menu-stat-lore:
+  - "&7포인트 분배"
+menu-rename-name: "&e이름 변경"
+menu-rename-lore:
+  - "&7현재 &f{0}"
 menu-equip-lore:
-  - "&7장비 장착"
+  - "&7장비 관리"
 menu-storage-lore:
-  - "&7아이템 보관"
+  - "&7보관함"
 menu-despawn-name: "&c소환 해제"
 menu-despawn-lore:
-  - "&7펫 소환 해제"
+  - "&7소환 중인 펫 해제"
+
+# 이름 변경
+rename-prompt: "&7새 이름을 채팅으로 입력하세요. &8취소 · 취소"
+rename-success: "&a이름 변경 · &f{0}"
+rename-cancelled: "&7이름 변경 취소."
+rename-invalid: "&c사용할 수 없는 이름입니다."
+rename-too-long: "&c이름은 최대 {0} 글자입니다."
 
 # AI
 ai-mode-defensive: "&e방어"
-ai-desc-defensive: "&7주인이 맞거나 펫이 맞으면 반격"
+ai-desc-defensive: "&7피격 시 반격"
 ai-mode-aggressive: "&c공격"
-ai-desc-aggressive: "&7근처 몬스터 선공 + 주인 전투 지원"
+ai-desc-aggressive: "&7근처 몬스터 선공"
 ai-mode-changed: "&7AI → {0}"
 
 # 원정
 expedition-already: "&c이미 원정 중입니다."
 expedition-fail-spawned: "&c소환 중엔 원정할 수 없습니다."
+expedition-fail-dead: "&c사망한 펫은 원정할 수 없습니다."
 expedition-not-finished: "&c아직 원정 중입니다."
-expedition-start: "&7{0} 원정 출발. &8({1}분)"
-expedition-finish: "&a{0} 원정 복귀."
+expedition-start: "&7{0} → {1} 출발. &8({2} 초)"
+expedition-finish: "&a{0} {1} 복귀. &7보상 {2} 개"
 expedition-cancel: "&c{0} 원정 취소."
+expedition-cooldown: "&c원정 쿨타임 중. &7남은 시간 {0} 초"
+expedition-cooldown-set: "&7재원정 쿨타임 &c{0} 초&7이 적용됩니다."
+expedition-none-available: "&c선택 가능한 원정이 없습니다."
+expedition-invalid: "&c유효하지 않은 원정입니다."
+expedition-level-required: "&c펫 레벨 {0} 이상 필요합니다."
+
+# 원정 GUI
+gui-title-expedition: "원정 · {0}"
+gui-expedition-duration: "&7소요 &f{0} 초"
+gui-expedition-exp: "&7경험치 &a{0} &8(+레벨×{1})"
+gui-expedition-min-level: "&7필요 레벨 &e{0}"
+gui-expedition-rewards-header: "&6가능 보상"
+gui-expedition-reward-line: "&8- &f{0} &7{1} 개 &8({2}%)"
+gui-expedition-click-send: "&e이 원정으로 출발"
+gui-expedition-locked: "&c레벨 부족 · 레벨 {0} 필요"
+gui-expedition-back: "&c뒤로"
+gui-expedition-empty: "&8빈 슬롯"
 
 # 장비
 equip-invalid-type: "&c이 슬롯에 장착할 수 없습니다."
-equip-level-required: "&c펫 Lv.{0} 필요. &7(현재 {1})"
+equip-level-required: "&c펫 레벨 {0} 필요. &7(현재 {1})"

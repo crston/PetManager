@@ -57,11 +57,14 @@ public final class PetManager extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new PetOwnerCreditListener(this), this);
 
         // 5. GUI 리스너 등록 (가방 GUI 포함)
-        getServer().getPluginManager().registerEvents(new MainMenuGui(this), this);
+        MainMenuGui mainMenuGui = new MainMenuGui(this);
+        getServer().getPluginManager().registerEvents(mainMenuGui, this);
+        getServer().getPluginManager().registerEvents(new MainMenuLiveUpdater(this, mainMenuGui), this);
         getServer().getPluginManager().registerEvents(new PetMenuGui(this), this);
         getServer().getPluginManager().registerEvents(new PetStatGui(this), this);
         getServer().getPluginManager().registerEvents(new PetEquipmentGui(this), this);
         getServer().getPluginManager().registerEvents(new PetInventoryGui(this), this);
+        getServer().getPluginManager().registerEvents(new ExpeditionGui(this), this);
 
         log.info("PetManager has been enabled successfully!");
     }
